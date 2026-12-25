@@ -53,6 +53,7 @@ box(scene,-206,-.08,0,70,.12,480,water);
 const beach=mat(0xc8b48a);box(scene,-165,-.02,0,12,.12,480,beach);
 // Procedural city blocks with sidewalks, buildings, windows and rooftop units
 const buildings=[];
+const windowFrame=mat(0x26343b),facadeTrim=mat(0xd2c8b7),doorMat=mat(0x263b43),signMat=mat(0x173b42),roofMat=mat(0x4a555b);
 for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
  if(Math.abs(gx)===2&&Math.abs(gz)===2)continue;
  const cx=gx*64+32,cz=gz*64+32;
@@ -62,10 +63,35 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
   const x=cx+(j%2?12:-12),z=cz+(j<2?-12:12),h=12+((gx*13+gz*7+j*17+100)%6)*5,w=12+((j*3+gx+10)%3)*2,d=12+((j*5+gz+10)%3)*2;
   const b=box(scene,x,.12,z,w,h,d,buildingMats[Math.abs(gx*3+gz*5+j)%buildingMats.length]);buildings.push(b);
   const floors=Math.floor(h/4);
-  for(let f=0;f<floors;f++)for(let side=-1;side<=1;side+=2){
-   const win=box(scene,x+side*(w/2+.012),2.2+f*4,z,w*.66,.9,.045,glass);win.castShadow=false;
+  // Detailed windows on all four sides.
+  for(let level=0;level<floors;level++){
+   const wy=.12+level*4+1.45, wh=1.65;
+   for(const side of [-1,1]){
+    for(let bay=0;bay<2;bay++){
+     const wx=x+(bay-.5)*w*.48, wz=z+side*(d/2+.055);
+     const pane=box(scene,wx,wy,wz,w*.34,wh,.075,glass);pane.castShadow=false;
+     box(scene,wx,wy,wz+side*.05,.045,wh,.025,windowFrame);
+     box(scene,wx,wy+wh/2,wz+side*.05,w*.34,.045,.025,windowFrame);
+     const sx=x+side*(w/2+.055), sz=z+(bay-.5)*d*.48;
+     const sidePane=box(scene,sx,wy,sz,.075,wh,d*.34,glass);sidePane.castShadow=false;
+     box(scene,sx+side*.05,wy,sz,.025,wh,.045,windowFrame);
+     box(scene,sx+side*.05,wy+wh/2,sz,.025,.045,d*.34,windowFrame);
+    }
+   }
+   if(level>0)box(scene,x,.12+level*4,z,w+.18,.13,d+.18,facadeTrim);
   }
-  box(scene,x,h+.12,z,2,.9,2,mat(0x5b6570));
+  // Ground-floor entrance, display window and illuminated-looking sign panel.
+  box(scene,x,.16,z+d/2+.075,1.25,2.45,.12,doorMat);
+  box(scene,x-1.55,.35,z+d/2+.075,1.35,2.0,.1,glass);
+  box(scene,x,2.85,z+d/2+.16,Math.min(w*.78,7),.55,.2,signMat);
+  // Vertical corner trims and roof parapet.
+  for(const sx of [-1,1])for(const sz of [-1,1])
+   box(scene,x+sx*(w/2-.12),.12,z+sz*(d/2-.12),.2,h,.2,facadeTrim);
+  box(scene,x,h+.12,z,w+.3,.48,.3,roofMat);
+  box(scene,x,h+.12,z,d+.3,.48,.3,roofMat).rotation.y=Math.PI/2;
+  // Rooftop ventilation units.
+  box(scene,x-w*.2,h+.12,z,1.7,1.05,1.4,roofMat);
+  box(scene,x+w*.2,h+.12,z,1.2,.7,1.2,roofMat);
  }
 }
 const buildingBounds=buildings.map(b=>{const p=b.geometry.parameters;return{minX:b.position.x-p.width/2,maxX:b.position.x+p.width/2,minZ:b.position.z-p.depth/2,maxZ:b.position.z+p.depth/2}});
