@@ -23,6 +23,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate game script
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one game module, found {len(scripts)}")
+          Path("/tmp/gta6-check.mjs").write_text(scripts[0], encoding="utf-8")
+          if "<title>GTA6" not in html or 'id="start"' not in html:
+              raise SystemExit("Required page title or start control is missing")
+          print("HTML smoke checks passed")
+          PY
+          node --check /tmp/gta6-check.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
