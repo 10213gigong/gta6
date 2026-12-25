@@ -103,7 +103,25 @@ for(const side of [-1,1]){
  characterMesh(new THREE.BoxGeometry(.305,.045,.49),sole,leg,0,-.765,-.075);
  characterMesh(new THREE.BoxGeometry(.055,.48,.025),pantsLight,leg,side*-.065,-.34,-.145);
 }
+
 characterMesh(new THREE.BoxGeometry(.72,.08,.42),jacket,characterRig,0,.91,.015);
+// Clothing construction details: collar, cuffs, belt, pockets and shoe panels.
+for(const side of [-1,1]){
+ const collar=characterMesh(new THREE.BoxGeometry(.16,.23,.07),shirtMat,characterRig,side*.105,1.67,-.355);
+ collar.rotation.z=side*-.22;
+ characterMesh(new THREE.BoxGeometry(.25,.09,.25),jacketLight,characterRig,side*.43,1.13,0);
+ characterMesh(new THREE.BoxGeometry(.16,.045,.22),accent,characterRig,side*.19,.88,-.015);
+ characterMesh(new THREE.BoxGeometry(.18,.19,.035),pantsLight,characterRig,side*.2,.53,-.19);
+ // Individually modeled fingers make the hands read more clearly at gameplay distance.
+ for(let finger=0;finger<4;finger++){
+  characterMesh(new THREE.CapsuleGeometry(.022,.085,3,6),skinLight,armPivots[side===-1?0:1],(finger-1.5)*.047,-.64,-.035);
+ }
+ characterMesh(new THREE.BoxGeometry(.33,.055,.5),sole,characterRig,side*.19,.19,-.075);
+}
+characterMesh(new THREE.BoxGeometry(.42,.07,.045),pantsLight,characterRig,0,.78,-.205);
+characterMesh(new THREE.BoxGeometry(.12,.1,.035),accent,characterRig,0,.78,-.235);
+characterMesh(new THREE.SphereGeometry(.035,8,8),skinLight,headRig,0,-.015,-.278);
+
 player.position.set(0,0,12);
 let characterMotion=0,characterMoving=false,characterRunning=false;
 function animateCharacter(dt){
@@ -111,7 +129,7 @@ function animateCharacter(dt){
  characterMotion+=dt*(characterRunning?11:7);
  const swing=moving?Math.sin(characterMotion)*(characterRunning?.78:.48):0;
  for(let i=0;i<2;i++){armPivots[i].rotation.x=(i===0?1:-1)*swing*.85;legPivots[i].rotation.x=(i===0?-1:1)*swing;}
- headRig.rotation.y=moving?Math.sin(characterMotion*.5)*.035:0;
+ headRig.rotation.y=moving?Math.sin(characterMotion*.5)*.035:Math.sin(characterMotion*.35)*.012;headRig.rotation.x=moving?0:Math.sin(characterMotion*.7)*.008;
  characterRig.position.y=player.position.y>0?0:(moving?Math.abs(Math.sin(characterMotion*2))*.035:Math.sin(characterMotion*.7)*.012);
  if(!moving){for(const arm of armPivots)arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,10,dt);for(const leg of legPivots)leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,10,dt);}
 }
