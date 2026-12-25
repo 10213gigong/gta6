@@ -28,7 +28,7 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 <div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div></div></div></div>
 <canvas id="map" width="256" height="256"></canvas><div id="cross"></div>
 <div id="mission" class="panel"><h3>현재 목표 · FIRST CONTACT</h3><p id="missionText">지도에 표시된 노란 마커로 이동해 첫 임무를 시작하세요.</p></div>
-<div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민과 대화<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
+<div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민 대화 / 상점 구매<br><span class="key">G</span> 상점 입장·퇴장<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
 <div id="toast"></div>
 <div id="center"><div class="dialog"><div class="eyebrow">OPEN-WORLD ACTION GAME</div><h1>GTA6</h1><p>밤이 끝나지 않는 해안 도시. 직접 걷고, 차를 몰고, 임무를 수행하며 도시를 탐험하세요. 이 빌드는 오픈월드 기반 시스템을 검증하는 초기 플레이어블 프로토타입입니다.</p><p><b>목표:</b> 첫 임무를 찾아가고, 도시에서 차량을 확보한 뒤 자유롭게 탐험하세요.</p><button id="start">게임 시작</button></div></div>
 <script type="module">
@@ -70,6 +70,36 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
 }
 const buildingBounds=buildings.map(b=>{const p=b.geometry.parameters;return{minX:b.position.x-p.width/2,maxX:b.position.x+p.width/2,minZ:b.position.z-p.depth/2,maxZ:b.position.z+p.depth/2}});
 function resolveBuildingCollision(object,radius){for(const b of buildingBounds){const minX=b.minX-radius,maxX=b.maxX+radius,minZ=b.minZ-radius,maxZ=b.maxZ+radius,x=object.position.x,z=object.position.z;if(x>minX&&x<maxX&&z>minZ&&z<maxZ){const pushX=Math.min(x-minX,maxX-x),pushZ=Math.min(z-minZ,maxZ-z);if(pushX<pushZ)object.position.x+=x-(minX+maxX)/2<0?-pushX:pushX;else object.position.z+=z-(minZ+maxZ)/2<0?-pushZ:pushZ;}}}
+// Corner convenience store facade and entrance marker.
+const shopFront=new THREE.Group();scene.add(shopFront);shopFront.position.set(20,0,9);
+box(shopFront,0,0,0,8,4,.45,mat(0x344b55));
+box(shopFront,0,3.15,-.27,8,.75,.18,mat(0x15333d));
+box(shopFront,0,3.15,-.16,7.55,.48,.06,mat(0x69d9c7));
+box(shopFront,-2.65,.15,-.28,2.1,2.55,.12,glass);
+box(shopFront,2.65,.15,-.28,2.1,2.55,.12,glass);
+box(shopFront,0,.05,-.32,1.55,2.8,.16,mat(0x9b7856));
+box(shopFront,.62,1.35,-.43,.07,.07,.08,accent);
+const shopSign=new THREE.Mesh(new THREE.BoxGeometry(5.6,.62,.16),mat(0x12313b));shopSign.position.set(0,3.15,-.43);shopFront.add(shopSign);
+const shopLetters=new THREE.Mesh(new THREE.BoxGeometry(3.6,.12,.04),mat(0x9af5df));shopLetters.position.set(0,3.15,-.54);shopFront.add(shopLetters);
+const shopMarker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,28),mat(0x70eadb,.3,.2));shopMarker.rotation.x=Math.PI/2;shopMarker.position.set(20,.16,7.2);scene.add(shopMarker);
+const shopInterior=new THREE.Group();scene.add(shopInterior);shopInterior.position.set(300,0,300);shopInterior.visible=false;
+const floorMat=mat(0x777b78),wallMat=mat(0xd0c5ad),shelfMat=mat(0x4d5960),counterMat=mat(0x76533d),productMats=[0xe2b84f,0x6ab4a4,0xd16e61,0x6d82bf].map(c=>mat(c));
+box(shopInterior,0,-.25,0,18,.5,16,floorMat);
+box(shopInterior,0,0,-8,18,5,.35,wallMat);
+box(shopInterior,-9,0,0,.35,5,16,wallMat);box(shopInterior,9,0,0,.35,5,16,wallMat);
+box(shopInterior,-6,0,8,6,5,.35,wallMat);box(shopInterior,6,0,8,6,5,.35,wallMat);
+box(shopInterior,0,4.9,0,18,.25,16,mat(0x28343b));
+for(let z=-5;z<=1;z+=3){
+ box(shopInterior,-6,0,z,1.2,3.4,.8,shelfMat);
+ for(let row=0;row<3;row++)for(let col=0;col<2;col++)box(shopInterior,-6.28+col*.55,.55+row*.85,z-.48,.35,.48,.32,productMats[(row+col+Math.abs(z))%productMats.length]);
+}
+box(shopInterior,0,0,-2,5,1.15,1.3,counterMat);
+box(shopInterior,1.45,1.15,-2,.7,.28,.55,mat(0x252c31));
+box(shopInterior,1.45,1.38,-2,.42,.12,.3,mat(0x74d9ce,.25));
+for(let i=0;i<4;i++)box(shopInterior,-1.6+i*.85,1.2,-2.25,.35,.3,.35,productMats[i]);
+const ceilingLight=new THREE.PointLight(0xffe2b2,35,22);ceilingLight.position.set(0,4.2,0);shopInterior.add(ceilingLight);
+const shopDoor=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.4,.16),mat(0x6c9a9a,.3));shopDoor.position.set(0,1.7,7.75);shopInterior.add(shopDoor);
+
 // Street lights
 for(let x=-192;x<=192;x+=32)for(let z=-192;z<=192;z+=64){if(Math.abs(x%64)<10)continue;const pole=mat(0x333d46);box(scene,x,.1,z, .22,6,.22,pole);const lamp=box(scene,x,6,z,.8,.2,.8,mat(0xffdca0,.3));}
 // Player character: layered streetwear model with articulated limbs and facial details.
@@ -264,8 +294,8 @@ function talkToNearbyPedestrian(){
  const lines=['이 동네는 해변 쪽이 볼 만해요.','오늘 도로가 꽤 붐비네요.','근처 상점은 큰길을 따라가면 나옵니다.','조심해서 다니세요. 좋은 하루 보내요.','요즘 이 도시가 빠르게 바뀌고 있어요.'];
  toast('시민: “'+lines[nearest.index%lines.length]+'”');
 }
-let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0;
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyF'&&!e.repeat&&started)talkToNearbyPedestrian();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
+let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0;let inShop=false,shopReturnPosition=null;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&!document.pointerLockElement)renderer.domElement.requestPointerLock()});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=Math.max(-.05,Math.min(.85,pitch+e.movementY*.0018))}});
@@ -278,6 +308,22 @@ function toggleCar(){
  else toast('탑승할 차량 가까이 이동하세요.');
 }
 function updateHUD(){$('cash').textContent='$'+cash.toLocaleString();$('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted)}
+function toggleShop(){
+ if(inShop){
+  inShop=false;shopInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;yaw=Math.PI;toast('편의점에서 나왔습니다.');return;
+ }
+ if(activeCar){toast('차량에서 내린 뒤 입장하세요.');return}
+ if(player.position.distanceTo(new THREE.Vector3(20,0,7.2))>4.2){toast('편의점 입구 가까이 이동하세요.');return}
+ shopReturnPosition=player.position.clone();inShop=true;shopInterior.visible=true;player.position.set(300,0,5.8);player.rotation.y=Math.PI;toast('편의점에 입장했습니다. G 키로 나가기, F 키로 상품 구매.');
+}
+function buyShopItem(){
+ if(!inShop){talkToNearbyPedestrian();return}
+ const counterPosition=new THREE.Vector3(300,0,298);
+ if(player.position.distanceTo(counterPosition)>3.4){toast('계산대 앞으로 이동하세요.');return}
+ if(cash<25){toast('현금이 부족합니다.');return}
+ cash-=25;updateHUD();toast('음료를 구매했습니다. 체력이 없는 프로토타입이라 현금만 차감됩니다. $25');
+}
+
 function start(){started=true;$('center').style.display='none';renderer.domElement.requestPointerLock();toast('첫 임무 마커를 찾아가세요.')}
 $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -285,7 +331,7 @@ const clock=new THREE.Clock();
 function update(dt){
  updatePedestrians(dt);
  arrestCooldown=Math.max(0,arrestCooldown-dt);
- marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);
+ marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(activeCar){
   const c=activeCar,acc=(keys.KeyW?1:0)-(keys.KeyS?1:0);c.speed+=acc*dt*18;c.speed*=Math.pow(.986,dt*60);c.speed=clamp(c.speed,-12,35);
@@ -295,14 +341,14 @@ function update(dt){
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!keys.ShiftLeft&&moving;const speed=characterRunning?13:7;player.position.addScaledVector(dir,speed*dt);player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72);if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!keys.ShiftLeft&&moving;const speed=characterRunning?13:7;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // traffic loops along the east-west arterial
  for(const c of cars){if(!c.parked&&!c.occupied){c.mesh.position.x+=c.speed*dt;if(c.mesh.position.x>225)c.mesh.position.x=-225}}
  // Simple wanted response: police vehicles converge on the player
  if(wanted>0){for(let i=0;i<wanted;i++){if(!cops[i])spawnCop();const p=cops[i],dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z,d=Math.hypot(dx,dz)||1;p.angle=Math.atan2(dx,dz);p.speed=clamp(9+ (wanted*2),8,20);p.mesh.position.x+=dx/d*p.speed*dt;p.mesh.position.z+=dz/d*p.speed*dt;p.mesh.rotation.y=p.angle;if(d<5&&arrestCooldown<=0){cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;p.mesh.position.set(player.position.x+32,0,player.position.z+32);toast('경찰에 붙잡혔습니다. 벌금 $25');updateHUD();break}}}
  const target=activeCar?activeCar.mesh.position:player.position;
- const camDist=activeCar?12:9;const camTarget=new THREE.Vector3(target.x+Math.sin(yaw)*camDist*Math.cos(pitch),target.y+(activeCar?5:4)+Math.sin(pitch)*camDist,target.z+Math.cos(yaw)*camDist*Math.cos(pitch));
+ const camDist=inShop?7:(activeCar?12:9);const camTarget=new THREE.Vector3(target.x+Math.sin(yaw)*camDist*Math.cos(pitch),target.y+(inShop?3.2:(activeCar?5:4))+Math.sin(pitch)*camDist,target.z+Math.cos(yaw)*camDist*Math.cos(pitch));
  camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
  if(!missionDone&&player.position.distanceTo(marker.position)<7){missionDone=true;cash+=750;wanted=0;marker.visible=false;$('missionText').textContent='첫 임무 완료. 보상 $750을 획득했습니다. 이제 도시를 자유롭게 탐험할 수 있습니다.';toast('임무 완료 · $750 획득');updateHUD()}
  animateCharacter(dt);
