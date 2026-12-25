@@ -195,8 +195,20 @@ function makeCar(x,z,color,angle=0,parked=true){
  g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,angle,occupied:false,parked,wheelPivots,steer:0};cars.push(c);return c;
 }
 for(let i=0;i<24;i++){const x=(i%6-2.5)*64+((i%2)?-13:13),z=(Math.floor(i/6)-1.5)*64+((i%3)?-13:13);makeCar(x,z,carColors[i%carColors.length],(i%2)?0:Math.PI/2,true)}
-// Moving traffic
-for(let i=0;i<9;i++){const c=makeCar(-210+i*48,-7,carColors[(i+2)%carColors.length],0,false);c.speed=7+(i%4)*1.8}
+// Two-way traffic on the main east-west road. Cars are assigned stable lanes and directions.
+const trafficCars=[];
+for(let i=0;i<10;i++){
+ const direction=i%2===0?1:-1;
+ const laneZ=direction===1?-3.4:3.4;
+ const x=-190+Math.floor(i/2)*76;
+ const angle=direction===1?Math.PI/2:-Math.PI/2;
+ const c=makeCar(x,laneZ,carColors[(i+2)%carColors.length],angle,false);
+ c.speed=direction*(8+(i%3)*1.1);
+ c.trafficDirection=direction;
+ c.trafficLane=laneZ;
+ c.trafficCruise=8+(i%3)*1.1;
+ trafficCars.push(c);
+}
 const marker=new THREE.Group();scene.add(marker);marker.position.set(88,0,88);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,40),mat(0xffd65c,.25,.2));ring.rotation.x=Math.PI/2;ring.position.y=.25;marker.add(ring);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.65,7,12,1,true),new THREE.MeshBasicMaterial({color:0xffd65c,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=3.5;marker.add(beam);
@@ -355,8 +367,33 @@ function update(dt){
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
   const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!keys.ShiftLeft&&moving;const speed=characterRunning?13:7;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
- // traffic loops along the east-west arterial
- for(const c of cars){if(!c.parked&&!c.occupied){c.mesh.position.x+=c.speed*dt;if(c.mesh.position.x>225)c.mesh.position.x=-225}}
+ // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
+ for(const c of trafficCars){
+  if(c.occupied)continue;
+  const dir=c.trafficDirection;
+  let gap=Infinity;
+  for(const other of trafficCars){
+   if(other===c||other.occupied||other.trafficLane!==c.trafficLane)continue;
+   const distance=(other.mesh.position.x-c.mesh.position.x)*dir;
+   if(distance>0)gap=Math.min(gap,distance);
+  }
+  const targetSpeed=gap<13?Math.max(2,c.trafficCruise*(gap-5)/8):c.trafficCruise;
+  const currentSpeed=Math.abs(c.speed);
+  const nextSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,gap<13?5:1.8,dt);
+  c.speed=dir*nextSpeed;
+  c.mesh.position.x+=c.speed*dt;
+  c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,c.trafficLane,5,dt);
+  c.mesh.rotation.y=dir===1?Math.PI/2:-Math.PI/2;
+  if((dir===1&&c.mesh.position.x>226)||(dir===-1&&c.mesh.position.x< -226)){
+   const spawnX=dir===1?-226:226;
+   let clear=true;
+   for(const other of trafficCars){
+    if(other!==c&&other.trafficLane===c.trafficLane&&Math.abs(other.mesh.position.x-spawnX)<24){clear=false;break}
+   }
+   if(clear)c.mesh.position.x=spawnX;
+   else c.mesh.position.x=dir===1?225:-225;
+  }
+ }
  // Simple wanted response: police vehicles converge on the player
  if(wanted>0){for(let i=0;i<wanted;i++){if(!cops[i])spawnCop();const p=cops[i],dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z,d=Math.hypot(dx,dz)||1;p.angle=Math.atan2(dx,dz);p.speed=clamp(9+ (wanted*2),8,20);p.mesh.position.x+=dx/d*p.speed*dt;p.mesh.position.z+=dz/d*p.speed*dt;p.mesh.rotation.y=p.angle;if(d<5&&arrestCooldown<=0){cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;p.mesh.position.set(player.position.x+32,0,player.position.z+32);toast('경찰에 붙잡혔습니다. 벌금 $25');updateHUD();break}}}
  const target=activeCar?activeCar.mesh.position:player.position;
