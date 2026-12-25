@@ -191,7 +191,7 @@ function createPedestrian(x,z,index,route){
   const foot=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,.23),mat(0x171b20));foot.position.set(0,-.37,-.045);leg.add(foot);limbs.push(leg);
  }
  group.position.set(x,0,z);
- pedestrians.push({group,route,index:0,speed:1.15+(index%4)*.16,phase:index*.7,limbs,chatCooldown:0});
+ pedestrians.push({group,route,index:0,speed:1.15+(index%4)*.16,phase:index*.7,limbs,chatCooldown:0,state:'walk',stateTimer:0,alert:0,homeSpeed:1.15+(index%4)*.16,lookPhase:index*.37});
 }
 let pedestrianIndex=0;
 for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
@@ -200,17 +200,58 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
  for(let n=0;n<2;n++){const point=route[(pedestrianIndex+n)%4];createPedestrian(point.x+(n?2:-2),point.z,pedestrianIndex++,route)}
 }
 function updatePedestrians(dt){
+ // 시민은 플레이어·차량·경찰의 위협 수준에 따라 보행, 관찰, 회피, 도주 상태를 전환합니다.
  for(const npc of pedestrians){
   npc.chatCooldown=Math.max(0,npc.chatCooldown-dt);
-  const target=npc.route[npc.index],dx=target.x-npc.group.position.x,dz=target.z-npc.group.position.z,distance=Math.hypot(dx,dz);
-  if(distance<1.1)npc.index=(npc.index+1)%npc.route.length;
-  else{
-   const step=Math.min(distance,npc.speed*dt);npc.group.position.x+=dx/distance*step;npc.group.position.z+=dz/distance*step;
-   npc.group.rotation.y=Math.atan2(-dx,-dz);
-   npc.phase+=dt*7;
-   const swing=Math.sin(npc.phase)*.42;
+  npc.stateTimer=Math.max(0,npc.stateTimer-dt);
+  const pos=npc.group.position;
+  const playerDistance=Math.hypot(pos.x-player.position.x,pos.z-player.position.z);
+  let threat=0,threatX=0,threatZ=0;
+  if(playerDistance<5.5){threat=Math.max(threat,activeCar?3:1);threatX+=pos.x-player.position.x;threatZ+=pos.z-player.position.z}
+  if(activeCar){
+   const carDistance=Math.hypot(pos.x-activeCar.mesh.position.x,pos.z-activeCar.mesh.position.z);
+   if(carDistance<9&&Math.abs(activeCar.speed)>2){threat=Math.max(threat,3);threatX+=pos.x-activeCar.mesh.position.x;threatZ+=pos.z-activeCar.mesh.position.z}
+  }
+  for(const cop of cops){
+   if(!cop||!cop.mesh)continue;
+   const cx=pos.x-cop.mesh.position.x,cz=pos.z-cop.mesh.position.z,cd=Math.hypot(cx,cz);
+   if(cd<12&&wanted>0){threat=Math.max(threat,4);threatX+=cx;threatZ+=cz}
+  }
+  npc.alert=THREE.MathUtils.damp(npc.alert,threat,threat?5:1.8,dt);
+  if(threat>=4){npc.state='flee';npc.stateTimer=Math.max(npc.stateTimer,2.2)}
+  else if(threat>=3){npc.state='evade';npc.stateTimer=Math.max(npc.stateTimer,1.1)}
+  else if(threat>=1&&npc.state==='walk'&&npc.stateTimer<=0){npc.state='observe';npc.stateTimer=.65+(npc.index%4)*.18}
+  else if((npc.state==='evade'||npc.state==='flee')&&npc.stateTimer<=0&&threat===0){npc.state='walk'}
+  else if(npc.state==='observe'&&npc.stateTimer<=0){npc.state='walk'}
+  let moveX=0,moveZ=0,moveSpeed=npc.speed;
+  if(npc.state==='walk'){
+   const target=npc.route[npc.index],dx=target.x-pos.x,dz=target.z-pos.z,distance=Math.hypot(dx,dz);
+   if(distance<1.1)npc.index=(npc.index+1)%npc.route.length;
+   else{moveX=dx/distance;moveZ=dz/distance}
+  }else if(npc.state==='evade'||npc.state==='flee'){
+   const length=Math.hypot(threatX,threatZ)||1;
+   moveX=threatX/length;moveZ=threatZ/length;
+   // Slight lateral variation prevents citizens from forming a single escape line.
+   const side=(npc.phase%2<1?1:-1)*.22;const ox=moveX;moveX=ox-moveZ*side;moveZ+=ox*side;
+   moveSpeed=npc.state==='flee'?npc.speed*2.35:npc.speed*1.75;
+  }else if(npc.state==='observe'){
+   const away=Math.atan2(player.position.x-pos.x,player.position.z-pos.z);
+   npc.group.rotation.y=away+Math.PI;
+  }
+  if(moveX||moveZ){
+   const step=moveSpeed*dt;
+   pos.x+=moveX*step;pos.z+=moveZ*step;
+   pos.x=clamp(pos.x,-222,222);pos.z=clamp(pos.z,-222,222);
+   resolveBuildingCollision(npc.group,.28);
+   npc.group.rotation.y=Math.atan2(-moveX,-moveZ);
+   npc.phase+=dt*(npc.state==='flee'?13:8);
+   const swing=Math.sin(npc.phase)*(npc.state==='flee'?.72:.42);
    npc.limbs[0].rotation.x=swing*.55;npc.limbs[1].rotation.x=-swing*.55;
    npc.limbs[2].rotation.x=-swing;npc.limbs[3].rotation.x=swing;
+  }else{
+   npc.phase+=dt*.8;
+   npc.group.rotation.y+=Math.sin(npc.phase*.35)*dt*.12;
+   for(const limb of npc.limbs)limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,7,dt);
   }
  }
 }
@@ -242,6 +283,7 @@ $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
 function update(dt){
+ updatePedestrians(dt);
  arrestCooldown=Math.max(0,arrestCooldown-dt);
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
