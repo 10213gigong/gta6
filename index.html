@@ -112,7 +112,7 @@ function animateCharacter(dt){
  const swing=moving?Math.sin(characterMotion)*(characterRunning?.78:.48):0;
  for(let i=0;i<2;i++){armPivots[i].rotation.x=(i===0?1:-1)*swing*.85;legPivots[i].rotation.x=(i===0?-1:1)*swing;}
  headRig.rotation.y=moving?Math.sin(characterMotion*.5)*.035:0;
- characterRig.position.y=player.position.y>0?player.position.y:(moving?Math.abs(Math.sin(characterMotion*2))*.035:0);
+ characterRig.position.y=player.position.y>0?0:(moving?Math.abs(Math.sin(characterMotion*2))*.035:Math.sin(characterMotion*.7)*.012);
  if(!moving){for(const arm of armPivots)arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,10,dt);for(const leg of legPivots)leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,10,dt);}
 }
 const cars=[];const carColors=[0xc04b45,0x3977a4,0xd2b34f,0x414b58,0x5c9878,0xe0e0dc];
