@@ -72,11 +72,49 @@ const buildingBounds=buildings.map(b=>{const p=b.geometry.parameters;return{minX
 function resolveBuildingCollision(object,radius){for(const b of buildingBounds){const minX=b.minX-radius,maxX=b.maxX+radius,minZ=b.minZ-radius,maxZ=b.maxZ+radius,x=object.position.x,z=object.position.z;if(x>minX&&x<maxX&&z>minZ&&z<maxZ){const pushX=Math.min(x-minX,maxX-x),pushZ=Math.min(z-minZ,maxZ-z);if(pushX<pushZ)object.position.x+=x-(minX+maxX)/2<0?-pushX:pushX;else object.position.z+=z-(minZ+maxZ)/2<0?-pushZ:pushZ;}}}
 // Street lights
 for(let x=-192;x<=192;x+=32)for(let z=-192;z<=192;z+=64){if(Math.abs(x%64)<10)continue;const pole=mat(0x333d46);box(scene,x,.1,z, .22,6,.22,pole);const lamp=box(scene,x,6,z,.8,.2,.8,mat(0xffdca0,.3));}
+// Player character: layered streetwear model with articulated limbs and facial details.
 const player=new THREE.Group();scene.add(player);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,4,8),mat(0x25394d));body.position.y=1.15;body.castShadow=true;player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),mat(0xc98e6b));head.position.y=2;player.add(head);
-const shirt=new THREE.Mesh(new THREE.BoxGeometry(.92,.6,.5),mat(0x45a69d));shirt.position.y=1.35;player.add(shirt);
+const characterRig=new THREE.Group();player.add(characterRig);
+const skin=mat(0xb97855,.9),skinLight=mat(0xd59670,.9),hair=mat(0x171b22,.95),jacket=mat(0x243b50,.78),jacketLight=mat(0x34566d,.75),shirtMat=mat(0xe4e8e8,.85),pants=mat(0x202a36,.9),pantsLight=mat(0x354454,.9),shoe=mat(0x111820,.75),sole=mat(0xc7c8c2,.8),eye=mat(0x17191c,.5),accent=mat(0xd9a85b,.55,.2);
+function characterMesh(geometry,material,parent,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+characterMesh(new THREE.CapsuleGeometry(.39,.62,5,10),jacket,characterRig,0,1.28,0);
+characterMesh(new THREE.BoxGeometry(.32,.62,.035),shirtMat,characterRig,0,1.31,-.365);
+characterMesh(new THREE.BoxGeometry(.075,.55,.045),accent,characterRig,0,1.31,-.39);
+characterMesh(new THREE.CylinderGeometry(.12,.14,.18,10),skin,characterRig,0,1.78,0);
+const headRig=new THREE.Group();headRig.position.set(0,2.02,0);characterRig.add(headRig);
+characterMesh(new THREE.SphereGeometry(.285,18,16),skin,headRig,0,0,0);
+characterMesh(new THREE.SphereGeometry(.292,16,12,0,Math.PI*2,0,Math.PI*.52),hair,headRig,0,.075,.015);
+characterMesh(new THREE.BoxGeometry(.34,.09,.19),hair,headRig,0,.19,-.035);
+for(const side of [-1,1]){
+ characterMesh(new THREE.SphereGeometry(.045,10,8),skinLight,headRig,side*.29,-.015,0);
+ characterMesh(new THREE.SphereGeometry(.027,8,8),eye,headRig,side*.105,.025,-.252);
+ characterMesh(new THREE.BoxGeometry(.09,.025,.035),hair,headRig,side*.105,.078,-.25);
+}
+characterMesh(new THREE.BoxGeometry(.11,.018,.025),hair,headRig,0,-.105,-.268);
+const armPivots=[],legPivots=[];
+for(const side of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(side*.43,1.57,0);characterRig.add(arm);armPivots.push(arm);
+ characterMesh(new THREE.CapsuleGeometry(.115,.43,4,8),jacketLight,arm,0,-.27,0);
+ characterMesh(new THREE.SphereGeometry(.12,10,8),skin,arm,0,-.55,-.005);
+ characterMesh(new THREE.BoxGeometry(.22,.12,.22),jacket,arm,0,-.07,0);
+ const leg=new THREE.Group();leg.position.set(side*.19,.91,0);characterRig.add(leg);legPivots.push(leg);
+ characterMesh(new THREE.CapsuleGeometry(.145,.52,4,8),pants,leg,0,-.34,0);
+ characterMesh(new THREE.BoxGeometry(.3,.16,.48),shoe,leg,0,-.68,-.075);
+ characterMesh(new THREE.BoxGeometry(.305,.045,.49),sole,leg,0,-.765,-.075);
+ characterMesh(new THREE.BoxGeometry(.055,.48,.025),pantsLight,leg,side*-.065,-.34,-.145);
+}
+characterMesh(new THREE.BoxGeometry(.72,.08,.42),jacket,characterRig,0,.91,.015);
 player.position.set(0,0,12);
+let characterMotion=0,characterMoving=false,characterRunning=false;
+function animateCharacter(dt){
+ const moving=characterMoving&&!activeCar;
+ characterMotion+=dt*(characterRunning?11:7);
+ const swing=moving?Math.sin(characterMotion)*(characterRunning?.78:.48):0;
+ for(let i=0;i<2;i++){armPivots[i].rotation.x=(i===0?1:-1)*swing*.85;legPivots[i].rotation.x=(i===0?-1:1)*swing;}
+ headRig.rotation.y=moving?Math.sin(characterMotion*.5)*.035:0;
+ characterRig.position.y=player.position.y>0?player.position.y:(moving?Math.abs(Math.sin(characterMotion*2))*.035:0);
+ if(!moving){for(const arm of armPivots)arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,10,dt);for(const leg of legPivots)leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,10,dt);}
+}
 const cars=[];const carColors=[0xc04b45,0x3977a4,0xd2b34f,0x414b58,0x5c9878,0xe0e0dc];
 function makeCar(x,z,color,angle=0,parked=true){
  const g=new THREE.Group();const paint=mat(color,.35,.35),tire=mat(0x14191e),hub=mat(0x9aa4a8,.25,.7);
@@ -100,9 +138,9 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domEl
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2400)}
 function toggleCar(){
  if(!started)return;
- if(activeCar){activeCar.occupied=false;player.position.copy(activeCar.mesh.position);player.position.x+=Math.sin(activeCar.angle)*2.4;player.position.z+=Math.cos(activeCar.angle)*2.4;activeCar=null;$('mode').textContent='도보';toast('차량에서 내렸습니다.');return}
+ if(activeCar){activeCar.occupied=false;player.position.copy(activeCar.mesh.position);player.position.x+=Math.sin(activeCar.angle)*2.4;player.position.z+=Math.cos(activeCar.angle)*2.4;player.rotation.y=activeCar.angle;activeCar=null;player.visible=true;$('mode').textContent='도보';toast('차량에서 내렸습니다.');return}
  let best=null,dist=4.5;for(const c of cars){if(c.occupied)continue;const d=player.position.distanceTo(c.mesh.position);if(d<dist){best=c;dist=d}}
- if(best){activeCar=best;best.occupied=true;$('mode').textContent='운전';wanted=Math.min(5,Math.max(1,wanted));toast('차량을 확보했습니다. 수배 단계가 상승했습니다.');updateHUD()}
+ if(best){activeCar=best;best.occupied=true;player.visible=false;$('mode').textContent='운전';wanted=Math.min(5,Math.max(1,wanted));toast('차량을 확보했습니다. 수배 단계가 상승했습니다.');updateHUD()}
  else toast('탑승할 차량 가까이 이동하세요.');
 }
 function updateHUD(){$('cash').textContent='$'+cash.toLocaleString();$('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted)}
@@ -122,7 +160,7 @@ function update(dt){
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const speed=keys.ShiftLeft?13:7;player.position.addScaledVector(dir,speed*dt);player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72);player.rotation.y=yaw;verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!keys.ShiftLeft&&moving;const speed=characterRunning?13:7;player.position.addScaledVector(dir,speed*dt);player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72);if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // traffic loops along the east-west arterial
  for(const c of cars){if(!c.parked&&!c.occupied){c.mesh.position.x+=c.speed*dt;if(c.mesh.position.x>225)c.mesh.position.x=-225}}
@@ -132,6 +170,7 @@ function update(dt){
  const camDist=activeCar?12:9;const camTarget=new THREE.Vector3(target.x+Math.sin(yaw)*camDist*Math.cos(pitch),target.y+(activeCar?5:4)+Math.sin(pitch)*camDist,target.z+Math.cos(yaw)*camDist*Math.cos(pitch));
  camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
  if(!missionDone&&player.position.distanceTo(marker.position)<7){missionDone=true;cash+=750;wanted=0;marker.visible=false;$('missionText').textContent='첫 임무 완료. 보상 $750을 획득했습니다. 이제 도시를 자유롭게 탐험할 수 있습니다.';toast('임무 완료 · $750 획득');updateHUD()}
+ animateCharacter(dt);
 }
 function drawMap(){const c=$('map'),x=c.getContext('2d'),s=256;x.clearRect(0,0,s,s);x.fillStyle='#173a38';x.fillRect(0,0,s,s);x.fillStyle='#39434a';for(let i=0;i<5;i++){x.fillRect(i*52+22,0,12,s);x.fillRect(0,i*52+22,s,12)}x.fillStyle='#aab2a8';for(let i=0;i<5;i++)for(let j=0;j<5;j++)x.fillRect(i*52+27,j*52+27,38,38);x.fillStyle='#286f86';x.fillRect(0,0,20,s);const px=128+player.position.x/450*220,pz=128+player.position.z/450*220;x.fillStyle='#ffdc63';x.beginPath();x.arc(px,pz,5,0,7);x.fill();if(!missionDone){x.fillStyle='#ffdc63';x.beginPath();x.arc(128+88/450*220,128+88/450*220,4,0,7);x.fill()}}
 let mapAccumulator=0;
