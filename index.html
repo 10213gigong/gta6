@@ -36,9 +36,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9b7);scene.fog=new THREE.Fog(0x91a9b7,90,330);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const lowPower=matchMedia('(max-width: 800px)').matches||(navigator.hardwareConcurrency||4)<=4;
+const renderer=new THREE.WebGLRenderer({antialias:!lowPower,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!lowPower;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc6e6ff,0x30402f,2));
-const sun=new THREE.DirectionalLight(0xffe0b1,2.5);sun.position.set(-70,100,50);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-130;sun.shadow.camera.right=130;sun.shadow.camera.top=130;sun.shadow.camera.bottom=-130;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe0b1,2.5);sun.position.set(-70,100,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-130;sun.shadow.camera.right=130;sun.shadow.camera.top=130;sun.shadow.camera.bottom=-130;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0002;scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const asphalt=mat(0x29323a),sidewalk=mat(0x8a8d88),grass=mat(0x47745b),water=mat(0x236b82,.25,.25),white=mat(0xe4e0ce),yellow=mat(0xf3c85b),glass=mat(0x355a6d,.2,.45),buildingMats=[0x9b8979,0x7b8991,0xc2b6a2,0x697d83,0xb49b82,0x777b8d].map(c=>mat(c));
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
@@ -67,6 +68,8 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
   box(scene,x,h+.12,z,2,.9,2,mat(0x5b6570));
  }
 }
+const buildingBounds=buildings.map(b=>{const p=b.geometry.parameters;return{minX:b.position.x-p.width/2,maxX:b.position.x+p.width/2,minZ:b.position.z-p.depth/2,maxZ:b.position.z+p.depth/2}});
+function resolveBuildingCollision(object,radius){for(const b of buildingBounds){const minX=b.minX-radius,maxX=b.maxX+radius,minZ=b.minZ-radius,maxZ=b.maxZ+radius,x=object.position.x,z=object.position.z;if(x>minX&&x<maxX&&z>minZ&&z<maxZ){const pushX=Math.min(x-minX,maxX-x),pushZ=Math.min(z-minZ,maxZ-z);if(pushX<pushZ)object.position.x+=x-(minX+maxX)/2<0?-pushX:pushX;else object.position.z+=z-(minZ+maxZ)/2<0?-pushZ:pushZ;}}}
 // Street lights
 for(let x=-192;x<=192;x+=32)for(let z=-192;z<=192;z+=64){if(Math.abs(x%64)<10)continue;const pole=mat(0x333d46);box(scene,x,.1,z, .22,6,.22,pole);const lamp=box(scene,x,6,z,.8,.2,.8,mat(0xffdca0,.3));}
 const player=new THREE.Group();scene.add(player);
@@ -89,8 +92,8 @@ const marker=new THREE.Group();scene.add(marker);marker.position.set(88,0,88);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,40),mat(0xffd65c,.25,.2));ring.rotation.x=Math.PI/2;ring.position.y=.25;marker.add(ring);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.65,7,12,1,true),new THREE.MeshBasicMaterial({color:0xffd65c,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=3.5;marker.add(beam);
 const cops=[];function spawnCop(){const c=makeCar(player.position.x+35,player.position.z+35,0x263b55,0,true);cops.push(c);return c}
-let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25;
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
+let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&!document.pointerLockElement)renderer.domElement.requestPointerLock()});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=Math.max(-.05,Math.min(.85,pitch+e.movementY*.0018))}});
@@ -108,31 +111,33 @@ $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
 function update(dt){
+ arrestCooldown=Math.max(0,arrestCooldown-dt);
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(activeCar){
   const c=activeCar,acc=(keys.KeyW?1:0)-(keys.KeyS?1:0);c.speed+=acc*dt*18;c.speed*=Math.pow(.986,dt*60);c.speed=clamp(c.speed,-12,35);
   if(Math.abs(c.speed)>.4)c.angle+=(keys.KeyA?1:0)-(keys.KeyD?1:0),c.angle+=((keys.KeyA?1:0)-(keys.KeyD?1:0))*dt*c.speed*.025;
   if(keys.Space)c.speed*=Math.pow(.90,dt*60);
-  c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);c.mesh.rotation.y=c.angle;player.position.copy(c.mesh.position);
+  c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);resolveBuildingCollision(c.mesh,1.45);c.mesh.rotation.y=c.angle;player.position.copy(c.mesh.position);verticalVelocity=0;
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const speed=keys.ShiftLeft?13:7;player.position.addScaledVector(dir,speed*dt);player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);player.rotation.y=yaw;player.position.y=keys.Space?Math.max(0,Math.sin(performance.now()*.008)*.35):0;
+  const speed=keys.ShiftLeft?13:7;player.position.addScaledVector(dir,speed*dt);player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72);player.rotation.y=yaw;verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // traffic loops along the east-west arterial
  for(const c of cars){if(!c.parked&&!c.occupied){c.mesh.position.x+=c.speed*dt;if(c.mesh.position.x>225)c.mesh.position.x=-225}}
  // Simple wanted response: police vehicles converge on the player
- if(wanted>0){for(let i=0;i<wanted;i++){if(!cops[i])spawnCop();const p=cops[i],dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z,d=Math.hypot(dx,dz)||1;p.angle=Math.atan2(dx,dz);p.speed=clamp(9+ (wanted*2),8,20);p.mesh.position.x+=dx/d*p.speed*dt;p.mesh.position.z+=dz/d*p.speed*dt;p.mesh.rotation.y=p.angle;if(d<5){cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);toast('경찰에 붙잡혔습니다. 벌금 $25');updateHUD();break}}}
+ if(wanted>0){for(let i=0;i<wanted;i++){if(!cops[i])spawnCop();const p=cops[i],dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z,d=Math.hypot(dx,dz)||1;p.angle=Math.atan2(dx,dz);p.speed=clamp(9+ (wanted*2),8,20);p.mesh.position.x+=dx/d*p.speed*dt;p.mesh.position.z+=dz/d*p.speed*dt;p.mesh.rotation.y=p.angle;if(d<5&&arrestCooldown<=0){cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;p.mesh.position.set(player.position.x+32,0,player.position.z+32);toast('경찰에 붙잡혔습니다. 벌금 $25');updateHUD();break}}}
  const target=activeCar?activeCar.mesh.position:player.position;
  const camDist=activeCar?12:9;const camTarget=new THREE.Vector3(target.x+Math.sin(yaw)*camDist*Math.cos(pitch),target.y+(activeCar?5:4)+Math.sin(pitch)*camDist,target.z+Math.cos(yaw)*camDist*Math.cos(pitch));
  camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
  if(!missionDone&&player.position.distanceTo(marker.position)<7){missionDone=true;cash+=750;wanted=0;marker.visible=false;$('missionText').textContent='첫 임무 완료. 보상 $750을 획득했습니다. 이제 도시를 자유롭게 탐험할 수 있습니다.';toast('임무 완료 · $750 획득');updateHUD()}
 }
 function drawMap(){const c=$('map'),x=c.getContext('2d'),s=256;x.clearRect(0,0,s,s);x.fillStyle='#173a38';x.fillRect(0,0,s,s);x.fillStyle='#39434a';for(let i=0;i<5;i++){x.fillRect(i*52+22,0,12,s);x.fillRect(0,i*52+22,s,12)}x.fillStyle='#aab2a8';for(let i=0;i<5;i++)for(let j=0;j<5;j++)x.fillRect(i*52+27,j*52+27,38,38);x.fillStyle='#286f86';x.fillRect(0,0,20,s);const px=128+player.position.x/450*220,pz=128+player.position.z/450*220;x.fillStyle='#ffdc63';x.beginPath();x.arc(px,pz,5,0,7);x.fill();if(!missionDone){x.fillStyle='#ffdc63';x.beginPath();x.arc(128+88/450*220,128+88/450*220,4,0,7);x.fill()}}
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(started)update(dt);drawMap();renderer.render(scene,camera)}
+let mapAccumulator=0;
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;if(started)update(dt);mapAccumulator+=dt;if(mapAccumulator>=.12){drawMap();mapAccumulator=0}renderer.render(scene,camera)}
 frame();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1:1.35))});
 updateHUD();
 </script>
 </body></html>
