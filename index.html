@@ -75,52 +75,75 @@ for(let x=-192;x<=192;x+=32)for(let z=-192;z<=192;z+=64){if(Math.abs(x%64)<10)co
 // Player character: layered streetwear model with articulated limbs and facial details.
 const player=new THREE.Group();scene.add(player);
 const characterRig=new THREE.Group();player.add(characterRig);
-const skin=mat(0xb97855,.9),skinLight=mat(0xd59670,.9),hair=mat(0x171b22,.95),jacket=mat(0x243b50,.78),jacketLight=mat(0x34566d,.75),shirtMat=mat(0xe4e8e8,.85),pants=mat(0x202a36,.9),pantsLight=mat(0x354454,.9),shoe=mat(0x111820,.75),sole=mat(0xc7c8c2,.8),eye=mat(0x17191c,.5),accent=mat(0xd9a85b,.55,.2);
+const skin=mat(0xb97855,.9),skinLight=mat(0xd59670,.9),hair=mat(0x171b22,.95),hairLight=mat(0x29313a,.9),jacket=mat(0x243b50,.78),jacketLight=mat(0x34566d,.75),shirtMat=mat(0xe4e8e8,.85),pants=mat(0x202a36,.9),pantsLight=mat(0x354454,.9),shoe=mat(0x111820,.75),sole=mat(0xc7c8c2,.8),eyeWhite=mat(0xf0eee7,.55),eye=mat(0x17191c,.5),iris=mat(0x674b36,.45),accent=mat(0xd9a85b,.55,.2),seam=mat(0x668096,.85);
 function characterMesh(geometry,material,parent,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-characterMesh(new THREE.CapsuleGeometry(.39,.62,5,10),jacket,characterRig,0,1.28,0);
+function detailBox(parent,material,x,y,z,w,h,d,rx=0,ry=0,rz=0){const o=characterMesh(new THREE.BoxGeometry(w,h,d),material,parent,x,y,z);o.rotation.set(rx,ry,rz);return o;}
+// Torso and layered jacket
+characterMesh(new THREE.CapsuleGeometry(.39,.62,6,12),jacket,characterRig,0,1.28,0);
 characterMesh(new THREE.BoxGeometry(.32,.62,.035),shirtMat,characterRig,0,1.31,-.365);
-characterMesh(new THREE.BoxGeometry(.075,.55,.045),accent,characterRig,0,1.31,-.39);
-characterMesh(new THREE.CylinderGeometry(.12,.14,.18,10),skin,characterRig,0,1.78,0);
+detailBox(characterRig,accent,0,1.31,-.39,.055,.55,.045);
+characterMesh(new THREE.CylinderGeometry(.12,.14,.18,12),skin,characterRig,0,1.78,0);
 const headRig=new THREE.Group();headRig.position.set(0,2.02,0);characterRig.add(headRig);
-characterMesh(new THREE.SphereGeometry(.285,18,16),skin,headRig,0,0,0);
-characterMesh(new THREE.SphereGeometry(.292,16,12,0,Math.PI*2,0,Math.PI*.52),hair,headRig,0,.075,.015);
-characterMesh(new THREE.BoxGeometry(.34,.09,.19),hair,headRig,0,.19,-.035);
+// Head, ears and hair silhouette
+characterMesh(new THREE.SphereGeometry(.285,24,20),skin,headRig,0,0,0);
+characterMesh(new THREE.SphereGeometry(.296,22,16,0,Math.PI*2,0,Math.PI*.53),hair,headRig,0,.075,.015);
+characterMesh(new THREE.SphereGeometry(.245,18,14),hair,headRig,0,-.035,.105);
+detailBox(headRig,hairLight,0,.19,-.035,.34,.075,.19,-.08);
 for(const side of [-1,1]){
- characterMesh(new THREE.SphereGeometry(.045,10,8),skinLight,headRig,side*.29,-.015,0);
- characterMesh(new THREE.SphereGeometry(.027,8,8),eye,headRig,side*.105,.025,-.252);
- characterMesh(new THREE.BoxGeometry(.09,.025,.035),hair,headRig,side*.105,.078,-.25);
+ characterMesh(new THREE.SphereGeometry(.052,12,10),skinLight,headRig,side*.282,-.015,0);
+ characterMesh(new THREE.SphereGeometry(.027,10,8),skin,headRig,side*.292,-.015,-.005);
+ // Eye whites, irises, pupils and brows are layered to remain legible at close range.
+ characterMesh(new THREE.SphereGeometry(.052,12,10),eyeWhite,headRig,side*.105,.025,-.251);
+ characterMesh(new THREE.SphereGeometry(.027,10,8),iris,headRig,side*.105,.022,-.294);
+ characterMesh(new THREE.SphereGeometry(.014,8,8),eye,headRig,side*.105,.022,-.315);
+ detailBox(headRig,hair,side*.105,.092,-.255,.105,.025,.035,0,0,side*-.08);
+ // Short sideburns and jacket collar points
+ detailBox(headRig,hair,side*.245,-.095,-.055,.07,.19,.12,side*-.12,0,side*-.08);
+ const collar=detailBox(characterRig,shirtMat,side*.105,1.67,-.355,.15,.22,.065,0,0,side*-.22);
 }
-characterMesh(new THREE.BoxGeometry(.11,.018,.025),hair,headRig,0,-.105,-.268);
+characterMesh(new THREE.ConeGeometry(.045,.11,8),skinLight,headRig,0,-.025,-.29).rotation.x=-Math.PI/2;
+detailBox(headRig,skinLight,0,-.12,-.265,.105,.018,.018);
 const armPivots=[],legPivots=[];
 for(const side of [-1,1]){
  const arm=new THREE.Group();arm.position.set(side*.43,1.57,0);characterRig.add(arm);armPivots.push(arm);
- characterMesh(new THREE.CapsuleGeometry(.115,.43,4,8),jacketLight,arm,0,-.27,0);
- characterMesh(new THREE.SphereGeometry(.12,10,8),skin,arm,0,-.55,-.005);
- characterMesh(new THREE.BoxGeometry(.22,.12,.22),jacket,arm,0,-.07,0);
- const leg=new THREE.Group();leg.position.set(side*.19,.91,0);characterRig.add(leg);legPivots.push(leg);
- characterMesh(new THREE.CapsuleGeometry(.145,.52,4,8),pants,leg,0,-.34,0);
- characterMesh(new THREE.BoxGeometry(.3,.16,.48),shoe,leg,0,-.68,-.075);
- characterMesh(new THREE.BoxGeometry(.305,.045,.49),sole,leg,0,-.765,-.075);
- characterMesh(new THREE.BoxGeometry(.055,.48,.025),pantsLight,leg,side*-.065,-.34,-.145);
-}
-
-characterMesh(new THREE.BoxGeometry(.72,.08,.42),jacket,characterRig,0,.91,.015);
-// Clothing construction details: collar, cuffs, belt, pockets and shoe panels.
-for(const side of [-1,1]){
- const collar=characterMesh(new THREE.BoxGeometry(.16,.23,.07),shirtMat,characterRig,side*.105,1.67,-.355);
- collar.rotation.z=side*-.22;
- characterMesh(new THREE.BoxGeometry(.25,.09,.25),jacketLight,characterRig,side*.43,1.13,0);
- characterMesh(new THREE.BoxGeometry(.16,.045,.22),accent,characterRig,side*.19,.88,-.015);
- characterMesh(new THREE.BoxGeometry(.18,.19,.035),pantsLight,characterRig,side*.2,.53,-.19);
- // Individually modeled fingers make the hands read more clearly at gameplay distance.
+ characterMesh(new THREE.CapsuleGeometry(.115,.43,5,10),jacketLight,arm,0,-.27,0);
+ characterMesh(new THREE.SphereGeometry(.12,12,10),skin,arm,0,-.55,-.005);
+ characterMesh(new THREE.CylinderGeometry(.118,.12,.09,12),jacket,arm,0,-.49,0);
+ // Sleeve piping and forearm seam
+ detailBox(arm,seam,side*.055,-.25,-.108,.025,.28,.018,0,0,side*.08);
+ // Palm, thumb and four separated fingers
+ characterMesh(new THREE.BoxGeometry(.17,.13,.105),skin,arm,0,-.59,-.015);
  for(let finger=0;finger<4;finger++){
-  characterMesh(new THREE.CapsuleGeometry(.022,.085,3,6),skinLight,armPivots[side===-1?0:1],(finger-1.5)*.047,-.64,-.035);
+  const fx=(finger-1.5)*.042;
+  characterMesh(new THREE.CapsuleGeometry(.018,.075,3,6),skinLight,arm,fx,-.675,-.025);
  }
- characterMesh(new THREE.BoxGeometry(.33,.055,.5),sole,characterRig,side*.19,.19,-.075);
+ characterMesh(new THREE.CapsuleGeometry(.022,.065,3,6),skin,arm,side*.105,-.61,-.005).rotation.z=-side*.55;
+ const leg=new THREE.Group();leg.position.set(side*.19,.91,0);characterRig.add(leg);legPivots.push(leg);
+ characterMesh(new THREE.CapsuleGeometry(.145,.52,5,10),pants,leg,0,-.34,0);
+ // Knee reinforcement, outer seam and cargo pocket
+ characterMesh(new THREE.SphereGeometry(.132,12,8),pantsLight,leg,0,-.43,-.105);
+ detailBox(leg,pantsLight,side*.125,-.28,-.095,.045,.42,.035,0,0,side*.06);
+ detailBox(leg,pantsLight,side*.12,-.23,-.155,.13,.17,.045);
+ detailBox(leg,seam,side*.12,-.16,-.182,.09,.012,.012);
+ // High-top sneakers with sole, toe cap, tongue and laces
+ characterMesh(new THREE.BoxGeometry(.31,.18,.49),shoe,leg,0,-.68,-.075);
+ characterMesh(new THREE.BoxGeometry(.32,.05,.5),sole,leg,0,-.78,-.075);
+ characterMesh(new THREE.BoxGeometry(.24,.075,.12),pantsLight,leg,0,-.59,-.255);
+ for(let lace=0;lace<3;lace++)detailBox(leg,shirtMat,0,-.625-lace*.027,-.255,.16,.012,.018,0,0,(lace%2?-.12:.12));
+ detailBox(leg,accent,0,-.755,-.29,.18,.018,.018);
 }
-characterMesh(new THREE.BoxGeometry(.42,.07,.045),pantsLight,characterRig,0,.78,-.205);
-characterMesh(new THREE.BoxGeometry(.12,.1,.035),accent,characterRig,0,.78,-.235);
-characterMesh(new THREE.SphereGeometry(.035,8,8),skinLight,headRig,0,-.015,-.278);
+// Waist, belt, buckle, jacket placket and pockets
+detailBox(characterRig,pants,0,.88,0,.53,.14,.32);
+detailBox(characterRig,accent,0,.88,-.174,.13,.075,.025);
+detailBox(characterRig,jacketLight,0,1.48,-.375,.035,.35,.025);
+for(const side of [-1,1]){
+ detailBox(characterRig,jacketLight,side*.24,1.12,-.31,.19,.17,.035,0,0,side*.08);
+ detailBox(characterRig,accent,side*.24,1.205,-.335,.12,.018,.012);
+ detailBox(characterRig,seam,side*.31,1.38,-.31,.018,.22,.018);
+}
+detailBox(characterRig,jacket,0,1.78,.17,.32,.38,.18);
+detailBox(characterRig,jacketLight,0,1.78,.27,.24,.29,.08);
+detailBox(characterRig,accent,0,1.58,-.39,.07,.035,.025);
 
 player.position.set(0,0,12);
 let characterMotion=0,characterMoving=false,characterRunning=false;
