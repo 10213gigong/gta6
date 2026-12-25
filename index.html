@@ -310,11 +310,11 @@ function toggleCar(){
 function updateHUD(){$('cash').textContent='$'+cash.toLocaleString();$('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted)}
 function toggleShop(){
  if(inShop){
-  inShop=false;shopInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;yaw=Math.PI;toast('편의점에서 나왔습니다.');return;
+  inShop=false;shopInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;toast('편의점에서 나왔습니다.');return;
  }
  if(activeCar){toast('차량에서 내린 뒤 입장하세요.');return}
  if(player.position.distanceTo(new THREE.Vector3(20,0,7.2))>4.2){toast('편의점 입구 가까이 이동하세요.');return}
- shopReturnPosition=player.position.clone();inShop=true;shopInterior.visible=true;player.position.set(300,0,5.8);player.rotation.y=Math.PI;toast('편의점에 입장했습니다. G 키로 나가기, F 키로 상품 구매.');
+ shopReturnPosition=player.position.clone();inShop=true;shopInterior.visible=true;player.position.set(300,0,5.8);player.rotation.y=0;yaw=0;toast('편의점에 입장했습니다. G 키로 나가기, F 키로 상품 구매.');
 }
 function buyShopItem(){
  if(!inShop){talkToNearbyPedestrian();return}
