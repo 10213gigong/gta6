@@ -78,7 +78,7 @@ box(shopFront,0,3.15,-.16,7.55,.48,.06,mat(0x69d9c7));
 box(shopFront,-2.65,.15,-.28,2.1,2.55,.12,glass);
 box(shopFront,2.65,.15,-.28,2.1,2.55,.12,glass);
 box(shopFront,0,.05,-.32,1.55,2.8,.16,mat(0x9b7856));
-box(shopFront,.62,1.35,-.43,.07,.07,.08,accent);
+box(shopFront,.62,1.35,-.43,.07,.07,.08,mat(0xd9a85b,.55,.2));
 const shopSign=new THREE.Mesh(new THREE.BoxGeometry(5.6,.62,.16),mat(0x12313b));shopSign.position.set(0,3.15,-.43);shopFront.add(shopSign);
 const shopLetters=new THREE.Mesh(new THREE.BoxGeometry(3.6,.12,.04),mat(0x9af5df));shopLetters.position.set(0,3.15,-.54);shopFront.add(shopLetters);
 const shopMarker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,28),mat(0x70eadb,.3,.2));shopMarker.rotation.x=Math.PI/2;shopMarker.position.set(20,.16,7.2);scene.add(shopMarker);
@@ -188,11 +188,11 @@ function animateCharacter(dt){
 }
 const cars=[];const carColors=[0xc04b45,0x3977a4,0xd2b34f,0x414b58,0x5c9878,0xe0e0dc];
 function makeCar(x,z,color,angle=0,parked=true){
- const g=new THREE.Group();const paint=mat(color,.35,.35),tire=mat(0x14191e),hub=mat(0x9aa4a8,.25,.7);
+ const g=new THREE.Group();const paint=mat(color,.35,.35),tire=mat(0x14191e),hub=mat(0x9aa4a8,.25,.7),wheelPivots=[];
  box(g,0,.45,0,2.25,.72,4.4,paint);box(g,0,1.05,-.15,1.75,.72,2.15,glass);
- for(const sx of [-1,1])for(const sz of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),tire);wheel.rotation.z=Math.PI/2;wheel.position.set(sx*1.12,.38,sz*1.42);g.add(wheel);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.235,12),hub);cap.rotation.z=Math.PI/2;cap.position.copy(wheel.position);g.add(cap)}
+ for(const sx of [-1,1])for(const sz of [-1,1]){const pivot=new THREE.Group();pivot.position.set(sx*1.12,.38,sz*1.42);g.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),tire);wheel.rotation.z=Math.PI/2;pivot.add(wheel);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.235,12),hub);cap.rotation.z=Math.PI/2;pivot.add(cap);wheelPivots.push({pivot,front:sz>0})}
  box(g,-.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));box(g,.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));
- g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,angle,occupied:false,parked};cars.push(c);return c;
+ g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,angle,occupied:false,parked,wheelPivots,steer:0};cars.push(c);return c;
 }
 for(let i=0;i<24;i++){const x=(i%6-2.5)*64+((i%2)?-13:13),z=(Math.floor(i/6)-1.5)*64+((i%3)?-13:13);makeCar(x,z,carColors[i%carColors.length],(i%2)?0:Math.PI/2,true)}
 // Moving traffic
@@ -298,13 +298,14 @@ let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&!document.pointerLockElement)renderer.domElement.requestPointerLock()});
-addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=Math.max(-.05,Math.min(.85,pitch+e.movementY*.0018))}});
+let vehicleCameraOffset=0;
+addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){if(activeCar)vehicleCameraOffset-=e.movementX*.0024;else yaw-=e.movementX*.0024;pitch=Math.max(-.05,Math.min(.85,pitch+e.movementY*.0018))}});
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2400)}
 function toggleCar(){
  if(!started)return;
  if(activeCar){activeCar.occupied=false;player.position.copy(activeCar.mesh.position);player.position.x+=Math.sin(activeCar.angle)*2.4;player.position.z+=Math.cos(activeCar.angle)*2.4;player.rotation.y=activeCar.angle;activeCar=null;player.visible=true;$('mode').textContent='도보';toast('차량에서 내렸습니다.');return}
  let best=null,dist=4.5;for(const c of cars){if(c.occupied)continue;const d=player.position.distanceTo(c.mesh.position);if(d<dist){best=c;dist=d}}
- if(best){activeCar=best;best.occupied=true;player.visible=false;$('mode').textContent='운전';wanted=Math.min(5,Math.max(1,wanted));toast('차량을 확보했습니다. 수배 단계가 상승했습니다.');updateHUD()}
+ if(best){activeCar=best;best.occupied=true;player.visible=false;yaw=best.angle;vehicleCameraOffset=0;$('mode').textContent='운전';wanted=Math.min(5,Math.max(1,wanted));toast('차량을 확보했습니다. 수배 단계가 상승했습니다.');updateHUD()}
  else toast('탑승할 차량 가까이 이동하세요.');
 }
 function updateHUD(){$('cash').textContent='$'+cash.toLocaleString();$('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted)}
@@ -334,10 +335,21 @@ function update(dt){
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(activeCar){
-  const c=activeCar,acc=(keys.KeyW?1:0)-(keys.KeyS?1:0);c.speed+=acc*dt*18;c.speed*=Math.pow(.986,dt*60);c.speed=clamp(c.speed,-12,35);
-  if(Math.abs(c.speed)>.4)c.angle+=((keys.KeyA?1:0)-(keys.KeyD?1:0))*dt*c.speed*.025;
-  if(keys.Space)c.speed*=Math.pow(.90,dt*60);
-  c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);resolveBuildingCollision(c.mesh,1.45);c.mesh.rotation.y=c.angle;player.position.copy(c.mesh.position);verticalVelocity=0;
+  const c=activeCar,throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0),previous=c.mesh.position.clone();
+  // Vehicle heading is local +Z: A turns left, D turns right; steering reverses naturally while reversing.
+  c.speed+=throttle*dt*13.5;
+  c.speed*=Math.pow(keys.Space?.91:.994,dt*60);
+  c.speed=clamp(c.speed,-10,38);
+  const speedFactor=clamp(Math.abs(c.speed)/5,.18,1);
+  c.steer=THREE.MathUtils.damp(c.steer,steer*.48,keys.Space?12:7,dt);
+  if(Math.abs(c.speed)>.25)c.angle+=c.steer*dt*(.55+speedFactor*1.15)*Math.sign(c.speed);
+  c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;
+  c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);
+  resolveBuildingCollision(c.mesh,1.45);
+  for(const other of cars){if(other===c)continue;const dx=c.mesh.position.x-other.mesh.position.x,dz=c.mesh.position.z-other.mesh.position.z;if(Math.hypot(dx,dz)<2.5){c.mesh.position.copy(previous);c.speed*= -.18;break}}
+  c.mesh.rotation.y=c.angle;
+  for(const wheel of c.wheelPivots){if(wheel.front)wheel.pivot.rotation.y=c.steer;}
+  player.position.copy(c.mesh.position);verticalVelocity=0;
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
@@ -348,7 +360,7 @@ function update(dt){
  // Simple wanted response: police vehicles converge on the player
  if(wanted>0){for(let i=0;i<wanted;i++){if(!cops[i])spawnCop();const p=cops[i],dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z,d=Math.hypot(dx,dz)||1;p.angle=Math.atan2(dx,dz);p.speed=clamp(9+ (wanted*2),8,20);p.mesh.position.x+=dx/d*p.speed*dt;p.mesh.position.z+=dz/d*p.speed*dt;p.mesh.rotation.y=p.angle;if(d<5&&arrestCooldown<=0){cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;p.mesh.position.set(player.position.x+32,0,player.position.z+32);toast('경찰에 붙잡혔습니다. 벌금 $25');updateHUD();break}}}
  const target=activeCar?activeCar.mesh.position:player.position;
- const camDist=inShop?7:(activeCar?12:9);const camTarget=new THREE.Vector3(target.x+Math.sin(yaw)*camDist*Math.cos(pitch),target.y+(inShop?3.2:(activeCar?5:4))+Math.sin(pitch)*camDist,target.z+Math.cos(yaw)*camDist*Math.cos(pitch));
+ const camDist=inShop?7:(activeCar?12:9),cameraYaw=activeCar?activeCar.angle+vehicleCameraOffset:yaw;const camTarget=new THREE.Vector3(target.x+Math.sin(cameraYaw)*camDist*Math.cos(pitch),target.y+(inShop?3.2:(activeCar?5:4))+Math.sin(pitch)*camDist,target.z+Math.cos(cameraYaw)*camDist*Math.cos(pitch));
  camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
  if(!missionDone&&player.position.distanceTo(marker.position)<7){missionDone=true;cash+=750;wanted=0;marker.visible=false;$('missionText').textContent='첫 임무 완료. 보상 $750을 획득했습니다. 이제 도시를 자유롭게 탐험할 수 있습니다.';toast('임무 완료 · $750 획득');updateHUD()}
  animateCharacter(dt);
