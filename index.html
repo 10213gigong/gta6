@@ -28,7 +28,7 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 <div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div></div></div></div>
 <canvas id="map" width="256" height="256"></canvas><div id="cross"></div>
 <div id="mission" class="panel"><h3>현재 목표 · FIRST CONTACT</h3><p id="missionText">지도에 표시된 노란 마커로 이동해 첫 임무를 시작하세요.</p></div>
-<div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
+<div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민과 대화<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
 <div id="toast"></div>
 <div id="center"><div class="dialog"><div class="eyebrow">OPEN-WORLD ACTION GAME</div><h1>GTA6</h1><p>밤이 끝나지 않는 해안 도시. 직접 걷고, 차를 몰고, 임무를 수행하며 도시를 탐험하세요. 이 빌드는 오픈월드 기반 시스템을 검증하는 초기 플레이어블 프로토타입입니다.</p><p><b>목표:</b> 첫 임무를 찾아가고, 도시에서 차량을 확보한 뒤 자유롭게 탐험하세요.</p><button id="start">게임 시작</button></div></div>
 <script type="module">
@@ -171,8 +171,60 @@ const marker=new THREE.Group();scene.add(marker);marker.position.set(88,0,88);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,40),mat(0xffd65c,.25,.2));ring.rotation.x=Math.PI/2;ring.position.y=.25;marker.add(ring);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.65,7,12,1,true),new THREE.MeshBasicMaterial({color:0xffd65c,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=3.5;marker.add(beam);
 const cops=[];function spawnCop(){const c=makeCar(player.position.x+35,player.position.z+35,0x263b55,0,true);cops.push(c);return c}
+
+// Pedestrian population: citizens follow sidewalk circuits and react to nearby players.
+const pedestrians=[];
+const pedestrianSkin=[0x9b684e,0xd09a72,0x704b3c,0xe0b18b].map(c=>mat(c));
+const pedestrianClothes=[0x426b83,0x8a594c,0x566c4b,0x625b83,0xb18a45,0x39434d].map(c=>mat(c));
+function createPedestrian(x,z,index,route){
+ const group=new THREE.Group();scene.add(group);
+ const skinTone=pedestrianSkin[index%pedestrianSkin.length],outfit=pedestrianClothes[index%pedestrianClothes.length];
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.42,4,8),outfit);torso.position.y=.65;torso.castShadow=true;group.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),skinTone);head.position.y=1.12;head.castShadow=true;group.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.174,12,8,0,Math.PI*2,0,Math.PI*.52),mat(index%2?0x29221f:0x252a32));hairCap.position.y=1.16;group.add(hairCap);
+ const limbs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.23,.82,0);group.add(arm);
+  const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.3,4,7),outfit);armMesh.position.y=-.2;arm.add(armMesh);limbs.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.105,.39,0);group.add(leg);
+  const legMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.31,4,7),mat(index%2?0x303b47:0x45413d));legMesh.position.y=-.18;leg.add(legMesh);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,.23),mat(0x171b20));foot.position.set(0,-.37,-.045);leg.add(foot);limbs.push(leg);
+ }
+ group.position.set(x,0,z);
+ pedestrians.push({group,route,index:0,speed:1.15+(index%4)*.16,phase:index*.7,limbs,chatCooldown:0});
+}
+let pedestrianIndex=0;
+for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
+ if(Math.abs(gx)===2&&Math.abs(gz)===2)continue;
+ const cx=gx*64+32,cz=gz*64+32,route=[[-22,-22],[22,-22],[22,22],[-22,22]].map(([x,z])=>new THREE.Vector3(cx+x,0,cz+z));
+ for(let n=0;n<2;n++){const point=route[(pedestrianIndex+n)%4];createPedestrian(point.x+(n?2:-2),point.z,pedestrianIndex++,route)}
+}
+function updatePedestrians(dt){
+ for(const npc of pedestrians){
+  npc.chatCooldown=Math.max(0,npc.chatCooldown-dt);
+  const target=npc.route[npc.index],dx=target.x-npc.group.position.x,dz=target.z-npc.group.position.z,distance=Math.hypot(dx,dz);
+  if(distance<1.1)npc.index=(npc.index+1)%npc.route.length;
+  else{
+   const step=Math.min(distance,npc.speed*dt);npc.group.position.x+=dx/distance*step;npc.group.position.z+=dz/distance*step;
+   npc.group.rotation.y=Math.atan2(-dx,-dz);
+   npc.phase+=dt*7;
+   const swing=Math.sin(npc.phase)*.42;
+   npc.limbs[0].rotation.x=swing*.55;npc.limbs[1].rotation.x=-swing*.55;
+   npc.limbs[2].rotation.x=-swing;npc.limbs[3].rotation.x=swing;
+  }
+ }
+}
+function talkToNearbyPedestrian(){
+ let nearest=null,nearestDistance=3.6;
+ for(const npc of pedestrians){const d=player.position.distanceTo(npc.group.position);if(d<nearestDistance){nearest=npc;nearestDistance=d}}
+ if(!nearest){toast('대화할 시민이 가까이 없습니다.');return}
+ if(nearest.chatCooldown>0){toast('시민이 대화를 마무리하고 있습니다.');return}
+ nearest.chatCooldown=5;
+ const lines=['이 동네는 해변 쪽이 볼 만해요.','오늘 도로가 꽤 붐비네요.','근처 상점은 큰길을 따라가면 나옵니다.','조심해서 다니세요. 좋은 하루 보내요.','요즘 이 도시가 빠르게 바뀌고 있어요.'];
+ toast('시민: “'+lines[nearest.index%lines.length]+'”');
+}
 let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0;
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyF'&&!e.repeat&&started)talkToNearbyPedestrian();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&!document.pointerLockElement)renderer.domElement.requestPointerLock()});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=Math.max(-.05,Math.min(.85,pitch+e.movementY*.0018))}});
@@ -195,7 +247,7 @@ function update(dt){
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(activeCar){
   const c=activeCar,acc=(keys.KeyW?1:0)-(keys.KeyS?1:0);c.speed+=acc*dt*18;c.speed*=Math.pow(.986,dt*60);c.speed=clamp(c.speed,-12,35);
-  if(Math.abs(c.speed)>.4)c.angle+=(keys.KeyA?1:0)-(keys.KeyD?1:0),c.angle+=((keys.KeyA?1:0)-(keys.KeyD?1:0))*dt*c.speed*.025;
+  if(Math.abs(c.speed)>.4)c.angle+=((keys.KeyA?1:0)-(keys.KeyD?1:0))*dt*c.speed*.025;
   if(keys.Space)c.speed*=Math.pow(.90,dt*60);
   c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);resolveBuildingCollision(c.mesh,1.45);c.mesh.rotation.y=c.angle;player.position.copy(c.mesh.position);verticalVelocity=0;
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
