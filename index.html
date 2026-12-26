@@ -51,6 +51,34 @@ for(let i=-2;i<=2;i++){box(scene,i*64,.05,-226,16,.25,12,sidewalk);box(scene,i*6
 // Beach and sea
 box(scene,-206,-.08,0,70,.12,480,water);
 const beach=mat(0xc8b48a);box(scene,-165,-.02,0,12,.12,480,beach);
+
+ // Hana-ko Nana fan billboard: original canvas artwork inspired by her public character palette.
+ // The graphic is generated locally so the game does not depend on third-party image hosting.
+ const nanaPosterCanvas=document.createElement('canvas');nanaPosterCanvas.width=512;nanaPosterCanvas.height=640;
+ const nctx=nanaPosterCanvas.getContext('2d');
+ const ng=nctx.createLinearGradient(0,0,512,640);ng.addColorStop(0,'#211d43');ng.addColorStop(.55,'#9a477e');ng.addColorStop(1,'#f3a9b9');nctx.fillStyle=ng;nctx.fillRect(0,0,512,640);
+ nctx.fillStyle='rgba(255,255,255,.10)';for(let i=0;i<18;i++){nctx.beginPath();nctx.arc((i*97)%512,(i*137)%640,18+(i%4)*8,0,Math.PI*2);nctx.fill()}
+ nctx.fillStyle='#ffe6f1';nctx.font='900 35px sans-serif';nctx.textAlign='center';nctx.fillText('STELLIVE  /  CLICHÉ',256,62);
+ // Stylized pink-haired character portrait, not a reproduction of official key art.
+ nctx.fillStyle='#f7c4cf';nctx.beginPath();nctx.ellipse(256,292,142,174,0,0,Math.PI*2);nctx.fill();
+ nctx.fillStyle='#ed8eb5';nctx.beginPath();nctx.ellipse(256,250,154,166,0,Math.PI,Math.PI*2);nctx.lineTo(410,430);nctx.quadraticCurveTo(350,380,338,300);nctx.quadraticCurveTo(256,350,175,300);nctx.quadraticCurveTo(165,390,100,430);nctx.closePath();nctx.fill();
+ nctx.fillStyle='#f4b4ce';nctx.beginPath();nctx.moveTo(130,230);nctx.quadraticCurveTo(195,105,300,142);nctx.quadraticCurveTo(385,155,392,265);nctx.quadraticCurveTo(310,210,256,235);nctx.quadraticCurveTo(195,190,130,270);nctx.closePath();nctx.fill();
+ nctx.fillStyle='#65d4bb';nctx.beginPath();nctx.ellipse(205,294,17,25,0,0,Math.PI*2);nctx.ellipse(307,294,17,25,0,0,Math.PI*2);nctx.fill();
+ nctx.fillStyle='#253047';nctx.beginPath();nctx.ellipse(205,296,7,16,0,0,Math.PI*2);nctx.ellipse(307,296,7,16,0,0,Math.PI*2);nctx.fill();
+ nctx.strokeStyle='#a84d75';nctx.lineWidth=7;nctx.beginPath();nctx.arc(256,342,35,.2,Math.PI-.2);nctx.stroke();
+ nctx.fillStyle='#62d7ca';nctx.beginPath();nctx.moveTo(132,196);nctx.lineTo(170,150);nctx.lineTo(190,220);nctx.fill();
+ nctx.fillStyle='#b8f0dc';nctx.beginPath();nctx.moveTo(340,170);nctx.lineTo(374,132);nctx.lineTo(382,212);nctx.fill();
+ nctx.fillStyle='#fff';nctx.font='900 57px sans-serif';nctx.fillText('HANAKO NANA',256,525);
+ nctx.font='700 22px sans-serif';nctx.fillStyle='#ffe5f1';nctx.fillText('🐰  THE CITY IS YOUR STAGE  🔫',256,570);
+ nctx.fillStyle='rgba(255,255,255,.82)';nctx.fillRect(28,602,456,3);
+ const nanaPosterTexture=new THREE.CanvasTexture(nanaPosterCanvas);nanaPosterTexture.colorSpace=THREE.SRGBColorSpace;
+ const nanaPosterMaterial=new THREE.MeshBasicMaterial({map:nanaPosterTexture});
+ // Mounted on the street-facing wall of the central commercial block.
+ box(scene,20,7.1,27.32,8.2,6.5,.42,mat(0x242c38));
+ const nanaBillboard=new THREE.Mesh(new THREE.PlaneGeometry(7.65,5.95),nanaPosterMaterial);
+ nanaBillboard.position.set(20,10.35,27.105);scene.add(nanaBillboard);
+ box(scene,20,7.95,27.18,8.15,.16,.55,mat(0x67e1d2));
+
 // Procedural city blocks with sidewalks, buildings, windows and rooftop units
 const buildings=[];
 const windowFrame=mat(0x26343b),facadeTrim=mat(0xd2c8b7),doorMat=mat(0x263b43),signMat=mat(0x173b42),roofMat=mat(0x4a555b);
