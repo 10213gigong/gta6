@@ -52,8 +52,7 @@ for(let i=-2;i<=2;i++){box(scene,i*64,.05,-226,16,.25,12,sidewalk);box(scene,i*6
 box(scene,-206,-.08,0,70,.12,480,water);
 const beach=mat(0xc8b48a);box(scene,-165,-.02,0,12,.12,480,beach);
 
- // Official character art from each member's official STELLIVE profile page.
-// This is an unofficial fan-made game; the original artwork belongs to STELLIVE and its creators.
+ // Official STELLIVE member profile illustrations. This is an unofficial fan-made game.
 const stelliveOfficialMembers=[
 {id:'yuni',name:'AYATSUNO YUNI',url:'https://stellive.me/files/attach/images/yuni/yuni.png',color:'#b9a9e8'},
 {id:'huya',name:'SAKIHANE HUYA',url:'https://stellive.me/files/attach/images/huya/huya.png',color:'#78508d'},
@@ -93,6 +92,7 @@ box(scene,20,7.1,27.32,5.1,6.7,.42,mat(0x242c38));
 addOfficialPoster(stelliveOfficialMembers.find(m=>m.id==='nana'),20,10.35,27.545,1,4.75,6.15);
 addOfficialPoster(stelliveOfficialMembers.find(m=>m.id==='tabi'),20,10.35,27.095,-1,4.75,6.15);
 box(scene,20,7.95,27.18,5.05,.16,.55,mat(0x67e1d2));
+
 // Procedural city blocks with sidewalks, buildings, windows and rooftop units
 const buildings=[];
 const windowFrame=mat(0x26343b),facadeTrim=mat(0xd2c8b7),doorMat=mat(0x263b43),signMat=mat(0x173b42),roofMat=mat(0x4a555b);
@@ -148,17 +148,60 @@ stellivePosterIds.forEach((id,index)=>{
  box(scene,x,y-3.38,front+face*.04,4.6,.16,.42,mat(0x75d9df));
 });
 
-const buildingBounds=buildings.map(b=>{const p=b.geometr// Place the remaining official member illustrations around the city.
-const stellivePosterSites=[[-2,-1,0,1],[-2,0,1,-1],[-2,1,2,1],[-1,-2,0,-1],[-1,-1,1,1],[-1,1,2,-1],[0,-2,1,1],[0,1,2,-1],[1,-2,0,1],[1,-1,1,-1],[1,1,2,1],[2,0,0,-1]];
-const stellivePosterIds=['yuni','huya','hina','mashiro','lize','shibuki','rin','riko','toa','rang','hiyori','mary'];
-stellivePosterIds.forEach((id,index)=>{
- const member=stelliveOfficialMembers.find(m=>m.id===id),[gx,gz,j,face]=stellivePosterSites[index],cx=gx*64+32,cz=gz*64+32;
- const x=cx+(j%2?12:-12),z=cz+(j<2?-12:12),h=12+((gx*13+gz*7+j*17+100)%6)*5,d=12+((j*5+gz+10)%3)*2;
- const y=Math.min(8.1,h-3.1),front=z+face*(d/2+.22);
- box(scene,x,y,front,4.55,6.65,.32,mat(0x202b39));addOfficialPoster(member,x,y,front+face*.19,face,4.25,6.35);
- box(scene,x,y-3.38,front+face*.04,4.6,.16,.42,mat(0x75d9df));
-});
-005);
+const buildingBounds=buildings.map(b=>{const p=b.geometry.parameters;return{minX:b.position.x-p.width/2,maxX:b.position.x+p.width/2,minZ:b.position.z-p.depth/2,maxZ:b.position.z+p.depth/2}});
+function resolveBuildingCollision(object,radius){for(const b of buildingBounds){const minX=b.minX-radius,maxX=b.maxX+radius,minZ=b.minZ-radius,maxZ=b.maxZ+radius,x=object.position.x,z=object.position.z;if(x>minX&&x<maxX&&z>minZ&&z<maxZ){const pushX=Math.min(x-minX,maxX-x),pushZ=Math.min(z-minZ,maxZ-z);if(pushX<pushZ)object.position.x+=x-(minX+maxX)/2<0?-pushX:pushX;else object.position.z+=z-(minZ+maxZ)/2<0?-pushZ:pushZ;}}}
+// Corner convenience store facade and entrance marker.
+const shopFront=new THREE.Group();scene.add(shopFront);shopFront.position.set(20,0,9);
+box(shopFront,0,0,0,8,4,.45,mat(0x344b55));
+box(shopFront,0,3.15,-.27,8,.75,.18,mat(0x15333d));
+box(shopFront,0,3.15,-.16,7.55,.48,.06,mat(0x69d9c7));
+box(shopFront,-2.65,.15,-.28,2.1,2.55,.12,glass);
+box(shopFront,2.65,.15,-.28,2.1,2.55,.12,glass);
+box(shopFront,0,.05,-.32,1.55,2.8,.16,mat(0x9b7856));
+box(shopFront,.62,1.35,-.43,.07,.07,.08,mat(0xd9a85b,.55,.2));
+const shopSign=new THREE.Mesh(new THREE.BoxGeometry(5.6,.62,.16),mat(0x12313b));shopSign.position.set(0,3.15,-.43);shopFront.add(shopSign);
+const shopLetters=new THREE.Mesh(new THREE.BoxGeometry(3.6,.12,.04),mat(0x9af5df));shopLetters.position.set(0,3.15,-.54);shopFront.add(shopLetters);
+const shopMarker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,28),mat(0x70eadb,.3,.2));shopMarker.rotation.x=Math.PI/2;shopMarker.position.set(20,.16,7.2);scene.add(shopMarker);
+const shopInterior=new THREE.Group();scene.add(shopInterior);shopInterior.position.set(300,0,300);shopInterior.visible=false;
+const floorMat=mat(0x777b78),wallMat=mat(0xd0c5ad),shelfMat=mat(0x4d5960),counterMat=mat(0x76533d),productMats=[0xe2b84f,0x6ab4a4,0xd16e61,0x6d82bf].map(c=>mat(c));
+box(shopInterior,0,-.25,0,18,.5,16,floorMat);
+box(shopInterior,0,0,-8,18,5,.35,wallMat);
+box(shopInterior,-9,0,0,.35,5,16,wallMat);box(shopInterior,9,0,0,.35,5,16,wallMat);
+box(shopInterior,-6,0,8,6,5,.35,wallMat);box(shopInterior,6,0,8,6,5,.35,wallMat);
+box(shopInterior,0,4.9,0,18,.25,16,mat(0x28343b));
+for(let z=-5;z<=1;z+=3){
+ box(shopInterior,-6,0,z,1.2,3.4,.8,shelfMat);
+ for(let row=0;row<3;row++)for(let col=0;col<2;col++)box(shopInterior,-6.28+col*.55,.55+row*.85,z-.48,.35,.48,.32,productMats[(row+col+Math.abs(z))%productMats.length]);
+}
+box(shopInterior,0,0,-2,5,1.15,1.3,counterMat);
+box(shopInterior,1.45,1.15,-2,.7,.28,.55,mat(0x252c31));
+box(shopInterior,1.45,1.38,-2,.42,.12,.3,mat(0x74d9ce,.25));
+for(let i=0;i<4;i++)box(shopInterior,-1.6+i*.85,1.2,-2.25,.35,.3,.35,productMats[i]);
+const ceilingLight=new THREE.PointLight(0xffe2b2,35,22);ceilingLight.position.set(0,4.2,0);shopInterior.add(ceilingLight);
+const shopDoor=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.4,.16),mat(0x6c9a9a,.3));shopDoor.position.set(0,1.7,7.75);shopInterior.add(shopDoor);
+
+// Street lights
+for(let x=-192;x<=192;x+=32)for(let z=-192;z<=192;z+=64){if(Math.abs(x%64)<10)continue;const pole=mat(0x333d46);box(scene,x,.1,z, .22,6,.22,pole);const lamp=box(scene,x,6,z,.8,.2,.8,mat(0xffdca0,.3));}
+// Player character: layered streetwear model with articulated limbs and facial details.
+const player=new THREE.Group();scene.add(player);
+const characterRig=new THREE.Group();player.add(characterRig);
+const skin=mat(0xb97855,.9),skinLight=mat(0xd59670,.9),hair=mat(0x171b22,.95),hairLight=mat(0x29313a,.9),jacket=mat(0x243b50,.78),jacketLight=mat(0x34566d,.75),shirtMat=mat(0xe4e8e8,.85),pants=mat(0x202a36,.9),pantsLight=mat(0x354454,.9),shoe=mat(0x111820,.75),sole=mat(0xc7c8c2,.8),eyeWhite=mat(0xf0eee7,.55),eye=mat(0x17191c,.5),iris=mat(0x674b36,.45),accent=mat(0xd9a85b,.55,.2),seam=mat(0x668096,.85);
+function characterMesh(geometry,material,parent,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function detailBox(parent,material,x,y,z,w,h,d,rx=0,ry=0,rz=0){const o=characterMesh(new THREE.BoxGeometry(w,h,d),material,parent,x,y,z);o.rotation.set(rx,ry,rz);return o;}
+// Torso and layered jacket
+characterMesh(new THREE.CapsuleGeometry(.39,.62,6,12),jacket,characterRig,0,1.28,0);
+characterMesh(new THREE.BoxGeometry(.32,.62,.035),shirtMat,characterRig,0,1.31,-.365);
+detailBox(characterRig,accent,0,1.31,-.39,.055,.55,.045);
+characterMesh(new THREE.CylinderGeometry(.12,.14,.18,12),skin,characterRig,0,1.78,0);
+const headRig=new THREE.Group();headRig.position.set(0,2.02,0);characterRig.add(headRig);
+// Head, ears and hair silhouette
+characterMesh(new THREE.SphereGeometry(.285,24,20),skin,headRig,0,0,0);
+characterMesh(new THREE.SphereGeometry(.296,22,16,0,Math.PI*2,0,Math.PI*.53),hair,headRig,0,.075,.015);
+characterMesh(new THREE.SphereGeometry(.245,18,14),hair,headRig,0,-.035,.105);
+detailBox(headRig,hairLight,0,.19,-.035,.34,.075,.19,-.08);
+for(const side of [-1,1]){
+ characterMesh(new THREE.SphereGeometry(.052,12,10),skinLight,headRig,side*.282,-.015,0);
+ characterMesh(new THREE.SphereGeometry(.027,10,8),skin,headRig,side*.292,-.015,-.005);
  // Eye whites, irises, pupils and brows are layered to remain legible at close range.
  characterMesh(new THREE.SphereGeometry(.052,12,10),eyeWhite,headRig,side*.105,.025,-.251);
  characterMesh(new THREE.SphereGeometry(.027,10,8),iris,headRig,side*.105,.022,-.294);
