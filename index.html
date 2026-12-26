@@ -151,6 +151,65 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
   box(scene,x+w*.2,h+.12,z,1.2,.7,1.2,roofMat);
  }
 }
+
+ // One original illustrated poster for every remaining active STELLIVE member.
+ // Nana and Tabi already occupy the two faces of the central commercial billboard.
+ const stellivePosterMembers=[
+  {name:'AYATSUNO YUNI',hair:'#eee8f8',bg:'#e9e1f6',dark:'#8d79b8',accent:'#ffffff',style:0},
+  {name:'SAKIHANE HUYA',hair:'#8060a8',bg:'#34264d',dark:'#b28ad8',accent:'#f3d9ff',style:1},
+  {name:'SHIRAYUKI HINA',hair:'#f1e9f5',bg:'#e7d9f0',dark:'#c9a8df',accent:'#f5c4df',style:2},
+  {name:'NENEKO MASHIRO',hair:'#e7e0d5',bg:'#d8d1c5',dark:'#9b8879',accent:'#f5eee2',style:3},
+  {name:'AKANE LIZE',hair:'#8d294b',bg:'#421b35',dark:'#d65b78',accent:'#f4c1d0',style:4},
+  {name:'TENKO SHIBUKI',hair:'#dfb7e8',bg:'#6b4a91',dark:'#e7a7d6',accent:'#fff0d8',style:5},
+  {name:'AOKUMO RIN',hair:'#a8c8ee',bg:'#d9eaf8',dark:'#648cc4',accent:'#f3f7ff',style:6},
+  {name:'YUZUHA RIKO',hair:'#9bce86',bg:'#d9edbd',dark:'#4c965f',accent:'#fff1b5',style:7},
+  {name:'SHIZUKI TOA',hair:'#b6a1e8',bg:'#332e63',dark:'#8275cf',accent:'#e9dfff',style:8},
+  {name:'COGANE RANG',hair:'#d9b46d',bg:'#493d2a',dark:'#a77c37',accent:'#fff0c4',style:9},
+  {name:'HANAYO HIYORI',hair:'#f2c2d2',bg:'#f5dce6',dark:'#d88da9',accent:'#fff5c9',style:10},
+  {name:'TOKINO MARY',hair:'#b9d7e9',bg:'#263d60',dark:'#6d9fc8',accent:'#f4e8ff',style:11}
+ ];
+ function makeStellivePoster(member){
+  const c=document.createElement('canvas');c.width=512;c.height=640;const g=c.getContext('2d');
+  const grad=g.createLinearGradient(0,0,512,640);grad.addColorStop(0,member.bg);grad.addColorStop(1,member.dark);g.fillStyle=grad;g.fillRect(0,0,512,640);
+  g.fillStyle='rgba(255,255,255,.16)';for(let k=0;k<16;k++){g.beginPath();g.arc((k*137)%512,(k*173)%640,12+(k%4)*8,0,Math.PI*2);g.fill()}
+  g.textAlign='center';g.fillStyle=member.accent;g.font='900 31px sans-serif';g.fillText('STELLIVE  /  OFFICIAL FAN POSTER',256,54);
+  // Hair silhouette and twin-tail variations are selected per member.
+  g.fillStyle=member.hair;
+  if(member.style%3===0){g.beginPath();g.ellipse(256,282,160,192,0,0,Math.PI*2);g.fill()}
+  else if(member.style%3===1){g.beginPath();g.ellipse(256,270,145,178,0,0,Math.PI*2);g.ellipse(116,360,42,150,-.2,0,Math.PI*2);g.ellipse(396,360,42,150,.2,0,Math.PI*2);g.fill()}
+  else{g.beginPath();g.ellipse(256,270,151,177,0,0,Math.PI*2);g.moveTo(140,220);g.quadraticCurveTo(70,340,105,465);g.quadraticCurveTo(180,400,180,300);g.moveTo(370,220);g.quadraticCurveTo(445,340,407,465);g.quadraticCurveTo(332,400,332,300);g.fill()}
+  g.fillStyle='#f7d9cb';g.beginPath();g.ellipse(256,294,112,145,0,0,Math.PI*2);g.fill();
+  g.fillStyle=member.hair;g.beginPath();g.ellipse(256,211,132,105,0,Math.PI,Math.PI*2);g.lineTo(366,350);g.quadraticCurveTo(320,306,300,260);g.quadraticCurveTo(245,305,190,260);g.quadraticCurveTo(174,325,146,354);g.closePath();g.fill();
+  // Eye color, hair ornaments and costume trim follow each member's poster palette.
+  g.fillStyle=member.accent;g.beginPath();g.ellipse(214,298,15,23,0,0,Math.PI*2);g.ellipse(298,298,15,23,0,0,Math.PI*2);g.fill();
+  g.fillStyle=member.dark;g.beginPath();g.ellipse(214,300,7,15,0,0,Math.PI*2);g.ellipse(298,300,7,15,0,0,Math.PI*2);g.fill();
+  g.strokeStyle='#995f70';g.lineWidth=6;g.beginPath();g.arc(256,354,29,.2,Math.PI-.2);g.stroke();
+  g.fillStyle=member.accent;
+  if(member.style%4===0){g.beginPath();g.arc(340,170,28,0,Math.PI*2);g.fill();g.fillStyle=member.dark;g.fillRect(316,165,48,9)}
+  else if(member.style%4===1){g.beginPath();g.moveTo(140,170);g.lineTo(185,118);g.lineTo(194,194);g.fill();g.beginPath();g.moveTo(370,170);g.lineTo(327,118);g.lineTo(318,194);g.fill()}
+  else if(member.style%4===2){g.strokeStyle=member.accent;g.lineWidth=13;g.strokeRect(160,128,192,36)}
+  else{g.beginPath();g.arc(256,155,24,0,Math.PI*2);g.fill()}
+  g.fillStyle=member.dark;g.beginPath();g.moveTo(144,410);g.quadraticCurveTo(256,360,368,410);g.lineTo(425,520);g.lineTo(87,520);g.closePath();g.fill();
+  g.strokeStyle=member.accent;g.lineWidth=12;g.beginPath();g.moveTo(256,416);g.lineTo(256,515);g.stroke();
+  g.fillStyle='#fff';g.font='900 43px sans-serif';g.fillText(member.name,256,570);
+  g.font='700 22px sans-serif';g.fillStyle=member.accent;g.fillText('STELLIVE  •  PASTEL',256,608);
+  return new THREE.CanvasTexture(c);
+ }
+ const stellivePosterSites=[
+  [-2,-1,0,1],[-2,0,1,-1],[-2,1,2,1],[-1,-2,0,-1],[-1,-1,1,1],[-1,1,2,-1],
+  [0,-2,1,1],[0,1,2,-1],[1,-2,0,1],[1,-1,1,-1],[1,1,2,1],[2,0,0,-1]
+ ];
+ stellivePosterMembers.forEach((member,index)=>{
+  const [gx,gz,j,face]=stellivePosterSites[index],cx=gx*64+32,cz=gz*64+32;
+  const x=cx+(j%2?12:-12),z=cz+(j<2?-12:12);
+  const h=12+((gx*13+gz*7+j*17+100)%6)*5,w=12+((j*3+gx+10)%3)*2,d=12+((j*5+gz+10)%3)*2;
+  const y=Math.min(8.1,h-3.1),front=z+face*(d/2+.22);
+  const frame=box(scene,x,y,front,6.3,4.8,.32,mat(0x202b39));
+  const poster=new THREE.Mesh(new THREE.PlaneGeometry(5.95,4.45),new THREE.MeshBasicMaterial({map:makeStellivePoster(member)}));
+  poster.position.set(x,y,front+face*.19);if(face<0)poster.rotation.y=Math.PI;scene.add(poster);
+  box(scene,x,y-2.52,front+face*.04,6.35,.16,.42,mat(0x75d9df));
+ });
+
 const buildingBounds=buildings.map(b=>{const p=b.geometry.parameters;return{minX:b.position.x-p.width/2,maxX:b.position.x+p.width/2,minZ:b.position.z-p.depth/2,maxZ:b.position.z+p.depth/2}});
 function resolveBuildingCollision(object,radius){for(const b of buildingBounds){const minX=b.minX-radius,maxX=b.maxX+radius,minZ=b.minZ-radius,maxZ=b.maxZ+radius,x=object.position.x,z=object.position.z;if(x>minX&&x<maxX&&z>minZ&&z<maxZ){const pushX=Math.min(x-minX,maxX-x),pushZ=Math.min(z-minZ,maxZ-z);if(pushX<pushZ)object.position.x+=x-(minX+maxX)/2<0?-pushX:pushX;else object.position.z+=z-(minZ+maxZ)/2<0?-pushZ:pushZ;}}}
 // Corner convenience store facade and entrance marker.
