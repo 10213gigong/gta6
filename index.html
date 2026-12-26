@@ -79,6 +79,35 @@ const beach=mat(0xc8b48a);box(scene,-165,-.02,0,12,.12,480,beach);
  nanaBillboard.position.set(20,10.35,27.545);scene.add(nanaBillboard);
  box(scene,20,7.95,27.18,8.15,.16,.55,mat(0x67e1d2));
 
+ // Arahashi Tabi poster on the opposite face of the same building billboard.
+ // Original local canvas artwork based on her recognizable blue twin-tails, goggles and white explorer jacket.
+ const tabiPosterCanvas=document.createElement('canvas');tabiPosterCanvas.width=512;tabiPosterCanvas.height=640;
+ const tctx=tabiPosterCanvas.getContext('2d');
+ const tg=tctx.createLinearGradient(0,0,512,640);tg.addColorStop(0,'#dff7ff');tg.addColorStop(.55,'#76c9f2');tg.addColorStop(1,'#2869a8');tctx.fillStyle=tg;tctx.fillRect(0,0,512,640);
+ tctx.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<12;i++){tctx.beginPath();tctx.arc((i*113)%512,(i*157)%640,22+(i%3)*13,0,Math.PI*2);tctx.fill()}
+ tctx.textAlign='center';tctx.fillStyle='#164c7c';tctx.font='900 34px sans-serif';tctx.fillText('STELLIVE  /  UNIVERSE',256,58);
+ // Long blue twin tails and explorer silhouette.
+ tctx.fillStyle='#238bd0';tctx.beginPath();tctx.ellipse(142,292,62,190,-.18,0,Math.PI*2);tctx.ellipse(370,292,62,190,.18,0,Math.PI*2);tctx.fill();
+ tctx.fillStyle='#f8fdff';tctx.beginPath();tctx.moveTo(145,390);tctx.quadraticCurveTo(256,350,367,390);tctx.lineTo(430,505);tctx.quadraticCurveTo(256,555,82,505);tctx.closePath();tctx.fill();
+ tctx.fillStyle='#74c9f2';tctx.beginPath();tctx.ellipse(256,274,116,143,0,0,Math.PI*2);tctx.fill();
+ tctx.fillStyle='#1685cb';tctx.beginPath();tctx.ellipse(256,223,126,116,0,Math.PI,Math.PI*2);tctx.lineTo(372,390);tctx.quadraticCurveTo(322,345,310,282);tctx.quadraticCurveTo(250,326,190,280);tctx.quadraticCurveTo(178,350,140,390);tctx.closePath();tctx.fill();
+ tctx.fillStyle='#f4fbff';tctx.fillRect(162,112,188,38);tctx.strokeStyle='#385c79';tctx.lineWidth=9;tctx.strokeRect(162,112,188,38);
+ tctx.fillStyle='#aeeaff';tctx.fillRect(174,120,74,22);tctx.fillRect(264,120,74,22);
+ tctx.fillStyle='#ffffff';tctx.beginPath();tctx.moveTo(142,390);tctx.lineTo(256,430);tctx.lineTo(370,390);tctx.lineTo(407,516);tctx.lineTo(105,516);tctx.closePath();tctx.fill();
+ tctx.fillStyle='#5ab8e8';tctx.beginPath();tctx.moveTo(220,395);tctx.lineTo(256,428);tctx.lineTo(292,395);tctx.lineTo(280,505);tctx.lineTo(232,505);tctx.closePath();tctx.fill();
+ tctx.fillStyle='#fff';tctx.beginPath();tctx.ellipse(210,278,13,23,0,0,Math.PI*2);tctx.ellipse(302,278,13,23,0,0,Math.PI*2);tctx.fill();
+ tctx.fillStyle='#1676bd';tctx.beginPath();tctx.ellipse(210,280,7,15,0,0,Math.PI*2);tctx.ellipse(302,280,7,15,0,0,Math.PI*2);tctx.fill();
+ tctx.strokeStyle='#24628d';tctx.lineWidth=6;tctx.beginPath();tctx.arc(256,326,31,.2,Math.PI-.2);tctx.stroke();
+ tctx.fillStyle='#eafaff';tctx.beginPath();tctx.arc(336,462,26,0,Math.PI*2);tctx.fill();tctx.strokeStyle='#286b9a';tctx.lineWidth=5;tctx.stroke();
+ tctx.strokeStyle='#e38b45';tctx.beginPath();tctx.moveTo(336,440);tctx.lineTo(336,484);tctx.moveTo(314,462);tctx.lineTo(358,462);tctx.stroke();
+ tctx.fillStyle='#fff';tctx.font='900 59px sans-serif';tctx.fillText('ARAHASHI TABI',256,565);
+ tctx.font='700 23px sans-serif';tctx.fillText('TREASURE HUNTER  /  TABIART',256,603);
+ const tabiPosterTexture=new THREE.CanvasTexture(tabiPosterCanvas);tabiPosterTexture.colorSpace=THREE.SRGBColorSpace;
+ const tabiPosterMaterial=new THREE.MeshBasicMaterial({map:tabiPosterTexture});
+ const tabiBillboard=new THREE.Mesh(new THREE.PlaneGeometry(7.65,5.95),tabiPosterMaterial);
+ tabiBillboard.position.set(20,10.35,27.095);tabiBillboard.rotation.y=Math.PI;scene.add(tabiBillboard);
+
+
 // Procedural city blocks with sidewalks, buildings, windows and rooftop units
 const buildings=[];
 const windowFrame=mat(0x26343b),facadeTrim=mat(0xd2c8b7),doorMat=mat(0x263b43),signMat=mat(0x173b42),roofMat=mat(0x4a555b);
