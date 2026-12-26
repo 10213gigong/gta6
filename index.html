@@ -21,12 +21,12 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 #toast{position:fixed;top:24%;left:50%;transform:translateX(-50%);background:#071725dd;border:1px solid #68dfd4;padding:10px 16px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
 #map{position:fixed;right:18px;top:18px;width:142px;height:142px;border-radius:12px;border:1px solid #65839a;background:#06121ddd}
 #cross{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid #c8fff6;border-radius:50%;transform:translate(-50%,-50%);opacity:.65;pointer-events:none}
-@media(max-width:650px){#help{display:none}#map{width:104px;height:104px;top:12px;right:12px}.panel{padding:9px 11px}#hud{padding:12px}#mission{left:12px;bottom:12px}.dialog{padding:22px}}
+#music{position:fixed;right:18px;top:174px;width:142px;padding:10px;background:#081522e8;border:1px solid #65839a;border-radius:12px;color:#eaf4f4;font-size:10px;z-index:5;backdrop-filter:blur(8px)}#music strong{display:block;color:#75eee0;letter-spacing:.12em;margin-bottom:7px}#music select{width:100%;background:#172a3b;color:#fff;border:1px solid #557087;border-radius:6px;padding:6px;font-size:10px}#music .musicrow{display:flex;align-items:center;gap:6px;margin-top:7px}#music button{padding:6px 8px;border-radius:6px;font-size:10px;flex:1}#music input{width:100%;accent-color:#75eee0}#music small{display:block;color:#a9bfd2;margin-top:5px}@media(max-width:650px){#music{top:126px;right:12px;width:104px;padding:7px}#music strong{font-size:9px}#music select{font-size:9px;padding:4px}#music button{font-size:9px;padding:5px 3px}}@media(max-width:650px){#help{display:none}#map{width:104px;height:104px;top:12px;right:12px}.panel{padding:9px 11px}#hud{padding:12px}#mission{left:12px;bottom:12px}.dialog{padding:22px}}
 </style>
 </head>
 <body>
 <div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div></div></div></div>
-<canvas id="map" width="256" height="256"></canvas><div id="cross"></div>
+<canvas id="map" width="256" height="256"></canvas><div id="cross"></div><div id="music"><strong>CITY RADIO</strong><select id="musicTrack" aria-label="배경음악 선택"><option value="coast">해안 드라이브</option><option value="night">야간 시티</option><option value="chase">추격전</option><option value="explore">도시 탐험</option></select><div class="musicrow"><button id="musicToggle" type="button">음악 켜기</button></div><div class="musicrow"><label for="musicVolume">음량</label><input id="musicVolume" type="range" min="0" max="100" value="28"></div><small id="musicStatus">게임 시작 후 재생됩니다</small></div>
 <div id="mission" class="panel"><h3>현재 목표 · FIRST CONTACT</h3><p id="missionText">지도에 표시된 노란 마커로 이동해 첫 임무를 시작하세요.</p></div>
 <div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민 대화 / 상점 구매<br><span class="key">G</span> 상점 입장·퇴장<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
 <div id="toast"></div>
@@ -510,7 +510,25 @@ function buyShopItem(){
  cash-=25;updateHUD();toast('음료를 구매했습니다. 체력이 없는 프로토타입이라 현금만 차감됩니다. $25');
 }
 
-function start(){started=true;$('center').style.display='none';renderer.domElement.requestPointerLock();toast('첫 임무 마커를 찾아가세요.')}
+// Four original synthesized BGM themes. No third-party or copyrighted recordings.
+const radioTracks={
+ coast:{bpm:92,scale:[0,3,5,7,10],root:110,chords:[0,5,3,4],wave:'triangle'},
+ night:{bpm:76,scale:[0,2,3,7,9],root:82.41,chords:[0,3,5,4],wave:'sine'},
+ chase:{bpm:132,scale:[0,2,4,7,9],root:98,chords:[0,5,2,6],wave:'sawtooth'},
+ explore:{bpm:104,scale:[0,2,5,7,9],root:123.47,chords:[0,4,5,3],wave:'triangle'}
+};
+let radioCtx=null,radioMaster=null,radioTimer=null,radioStep=0,radioNext=0,radioEnabled=false;
+function radioInit(){if(radioCtx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC){$('musicStatus').textContent='오디오 미지원 브라우저';return}radioCtx=new AC();radioMaster=radioCtx.createGain();radioMaster.connect(radioCtx.destination)}
+function radioTone(freq,at,dur,wave,vol){const o=radioCtx.createOscillator(),g=radioCtx.createGain(),f=radioCtx.createBiquadFilter();o.type=wave;o.frequency.setValueAtTime(freq,at);f.type='lowpass';f.frequency.value=wave==='sawtooth'?1100:2400;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.025);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(f);f.connect(g);g.connect(radioMaster);o.start(at);o.stop(at+dur+.03)}
+function radioKick(at){const o=radioCtx.createOscillator(),g=radioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(100,at);o.frequency.exponentialRampToValueAtTime(36,at+.14);g.gain.setValueAtTime(.11,at);g.gain.exponentialRampToValueAtTime(.0001,at+.16);o.connect(g);g.connect(radioMaster);o.start(at);o.stop(at+.18)}
+function radioSchedule(){if(!radioEnabled||!radioCtx)return;const key=$('musicTrack').value,t=radioTracks[key],beat=60/t.bpm;while(radioNext<radioCtx.currentTime+.2){const step=radioStep%16,bar=Math.floor(radioStep/16)%4,root=t.root*Math.pow(2,t.chords[bar]/12);if(step%4===0){radioTone(root/2,radioNext,beat*1.8,'sine',.12);radioTone(root,radioNext,beat,'triangle',.035);radioKick(radioNext)}if(step%2===0){const n=t.scale[(step/2+bar)%t.scale.length];radioTone(root*2*Math.pow(2,n/12),radioNext,beat*.7,t.wave,key==='chase'?.04:.024)}if(key==='chase'&&step%2===1)radioTone(root*1.5,radioNext,beat*.2,'square',.016);radioNext+=beat/2;radioStep++}}
+async function radioPlay(){radioInit();if(!radioCtx)return;await radioCtx.resume();radioMaster.gain.setTargetAtTime(Number($('musicVolume').value)/100*.22,radioCtx.currentTime,.08);radioEnabled=true;radioStep=0;radioNext=radioCtx.currentTime+.05;if(radioTimer)clearInterval(radioTimer);radioTimer=setInterval(radioSchedule,35);$('musicToggle').textContent='음악 끄기';$('musicStatus').textContent='자체 제작 BGM 재생 중'}
+function radioStop(){radioEnabled=false;if(radioTimer)clearInterval(radioTimer);radioTimer=null;if(radioMaster&&radioCtx)radioMaster.gain.setTargetAtTime(0,radioCtx.currentTime,.08);$('musicToggle').textContent='음악 켜기';$('musicStatus').textContent='음악 꺼짐'}
+$('musicToggle').addEventListener('click',()=>radioEnabled?radioStop():radioPlay());
+$('musicTrack').addEventListener('change',()=>{if(radioEnabled)radioPlay()});
+$('musicVolume').addEventListener('input',e=>{if(radioMaster&&radioCtx)radioMaster.gain.setTargetAtTime(Number(e.target.value)/100*.22,radioCtx.currentTime,.04)});
+
+function start(){started=true;$('center').style.display='none';radioPlay();renderer.domElement.requestPointerLock();toast('첫 임무 마커를 찾아가세요.')}
 $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
