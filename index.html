@@ -102,6 +102,37 @@ const beach=mat(0xc8b48a);box(scene,-165,-.02,0,12,.12,480,beach);
  tctx.strokeStyle='#e38b45';tctx.beginPath();tctx.moveTo(336,440);tctx.lineTo(336,484);tctx.moveTo(314,462);tctx.lineTo(358,462);tctx.stroke();
  tctx.fillStyle='#fff';tctx.font='900 59px sans-serif';tctx.fillText('ARAHASHI TABI',256,565);
  tctx.font='700 23px sans-serif';tctx.fillText('TREASURE HUNTER  /  TABIART',256,603);
+
+ // Add the signature explorer equipment and sharper illustration details.
+ // Forehead-mounted smart goggles with glass reflections and a central bridge.
+ tctx.fillStyle='#f5fbff';tctx.strokeStyle='#315b7d';tctx.lineWidth=8;
+ tctx.beginPath();tctx.roundRect(158,105,92,48,13);tctx.fill();tctx.stroke();
+ tctx.beginPath();tctx.roundRect(262,105,92,48,13);tctx.fill();tctx.stroke();
+ tctx.beginPath();tctx.moveTo(250,128);tctx.lineTo(262,128);tctx.stroke();
+ tctx.fillStyle='#a9e6fa';tctx.fillRect(169,114,70,29);tctx.fillRect(273,114,70,29);
+ tctx.strokeStyle='rgba(255,255,255,.9)';tctx.lineWidth=4;
+ tctx.beginPath();tctx.moveTo(175,119);tctx.lineTo(192,119);tctx.moveTo(279,119);tctx.lineTo(296,119);tctx.stroke();
+ // Layered hair locks and blue highlights.
+ tctx.strokeStyle='#dff7ff';tctx.lineWidth=9;
+ tctx.beginPath();tctx.moveTo(119,220);tctx.quadraticCurveTo(95,350,125,470);tctx.moveTo(393,165);tctx.quadraticCurveTo(445,240,430,330);tctx.stroke();
+ tctx.strokeStyle='#4b9bd2';tctx.lineWidth=6;
+ tctx.beginPath();tctx.moveTo(142,280);tctx.quadraticCurveTo(180,390,151,480);tctx.moveTo(370,270);tctx.quadraticCurveTo(330,390,360,480);tctx.stroke();
+ // Distinct explorer collar, shoulder straps and utility details.
+ tctx.fillStyle='#dff4ff';tctx.beginPath();tctx.moveTo(154,398);tctx.lineTo(220,420);tctx.lineTo(256,472);tctx.lineTo(192,455);tctx.closePath();tctx.fill();
+ tctx.beginPath();tctx.moveTo(358,420);tctx.lineTo(424,398);tctx.lineTo(386,455);tctx.lineTo(322,472);tctx.closePath();tctx.fill();
+ tctx.strokeStyle='#477da5';tctx.lineWidth=7;tctx.beginPath();tctx.moveTo(165,414);tctx.lineTo(135,510);tctx.moveTo(347,414);tctx.lineTo(377,510);tctx.stroke();
+ tctx.fillStyle='#e9faff';tctx.fillRect(140,445,36,48);tctx.strokeStyle='#477da5';tctx.lineWidth=4;tctx.strokeRect(140,445,36,48);
+ // Compass rose and a tiny treasure-map motif reinforce her treasure-hunter identity.
+ tctx.save();tctx.translate(386,470);tctx.fillStyle='#eafaff';tctx.strokeStyle='#2d648f';tctx.lineWidth=5;
+ tctx.beginPath();tctx.arc(0,0,31,0,Math.PI*2);tctx.fill();tctx.stroke();
+ tctx.fillStyle='#e5a65d';tctx.beginPath();tctx.moveTo(0,-23);tctx.lineTo(8,0);tctx.lineTo(0,23);tctx.lineTo(-8,0);tctx.closePath();tctx.fill();
+ tctx.strokeStyle='#39749d';tctx.lineWidth=3;tctx.beginPath();tctx.moveTo(-18,0);tctx.lineTo(18,0);tctx.moveTo(0,-18);tctx.lineTo(0,18);tctx.stroke();tctx.restore();
+ tctx.fillStyle='rgba(255,255,255,.78)';tctx.font='bold 15px sans-serif';tctx.textAlign='left';tctx.fillText('N',363,430);
+ // More deliberate title treatment and expedition subtitle.
+ tctx.fillStyle='rgba(17,57,91,.72)';tctx.fillRect(24,520,464,96);
+ tctx.textAlign='center';tctx.fillStyle='#ffffff';tctx.font='900 54px sans-serif';tctx.fillText('ARAHASHI TABI',256,565);
+ tctx.font='700 19px sans-serif';tctx.fillStyle='#c8f1ff';tctx.fillText('SKY-CITY TREASURE HUNTER  /  #TABIART',256,598);
+
  const tabiPosterTexture=new THREE.CanvasTexture(tabiPosterCanvas);tabiPosterTexture.colorSpace=THREE.SRGBColorSpace;
  const tabiPosterMaterial=new THREE.MeshBasicMaterial({map:tabiPosterTexture});
  const tabiBillboard=new THREE.Mesh(new THREE.PlaneGeometry(7.65,5.95),tabiPosterMaterial);
