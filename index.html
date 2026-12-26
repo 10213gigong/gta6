@@ -429,7 +429,52 @@ function update(dt){
  if(!missionDone&&player.position.distanceTo(marker.position)<7){missionDone=true;cash+=750;wanted=0;marker.visible=false;$('missionText').textContent='첫 임무 완료. 보상 $750을 획득했습니다. 이제 도시를 자유롭게 탐험할 수 있습니다.';toast('임무 완료 · $750 획득');updateHUD()}
  animateCharacter(dt);
 }
-function drawMap(){const c=$('map'),x=c.getContext('2d'),s=256;x.clearRect(0,0,s,s);x.fillStyle='#173a38';x.fillRect(0,0,s,s);x.fillStyle='#39434a';for(let i=0;i<5;i++){x.fillRect(i*52+22,0,12,s);x.fillRect(0,i*52+22,s,12)}x.fillStyle='#aab2a8';for(let i=0;i<5;i++)for(let j=0;j<5;j++)x.fillRect(i*52+27,j*52+27,38,38);x.fillStyle='#286f86';x.fillRect(0,0,20,s);const px=128+player.position.x/450*220,pz=128+player.position.z/450*220;x.fillStyle='#ffdc63';x.beginPath();x.arc(px,pz,5,0,7);x.fill();if(!missionDone){x.fillStyle='#ffdc63';x.beginPath();x.arc(128+88/450*220,128+88/450*220,4,0,7);x.fill()}}
+function drawMap(){
+ const canvas=$('map'),ctx=canvas.getContext('2d'),size=256,center=size/2,scale=.43;
+ ctx.clearRect(0,0,size,size);
+ ctx.fillStyle='#243b35';ctx.fillRect(0,0,size,size);
+ // Draw the world in north-up coordinates, centered on the player.
+ ctx.save();ctx.translate(center-player.position.x*scale,center+player.position.z*scale);ctx.scale(scale,-scale);
+ // Sea, sand and coastal edge on the western side of the city.
+ ctx.fillStyle='#15556d';ctx.fillRect(-260,-260,89,520);
+ ctx.fillStyle='#c5ad7d';ctx.fillRect(-171,-260,12,520);
+ ctx.strokeStyle='#6bb8c3';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-159,-260);ctx.lineTo(-159,260);ctx.stroke();
+ // City block pads and pedestrian sidewalks.
+ ctx.fillStyle='#8d9690';
+ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
+  if(Math.abs(gx)===2&&Math.abs(gz)===2)continue;
+  ctx.fillRect(gx*64+8,gz*64+8,48,48);
+ }
+ // Main roads and intersections.
+ ctx.fillStyle='#343e47';
+ for(let i=-2;i<=2;i++){ctx.fillRect(i*64-7,-235,14,470);ctx.fillRect(-235,i*64-7,470,14)}
+ ctx.fillStyle='#d6c78d';
+ for(let i=-2;i<=2;i++){
+  for(let j=-3;j<=3;j++){
+   if(j*10<-225||j*10>225)continue;
+   ctx.fillRect(i*64-0.7,j*10-2.2,1.4,4.4);
+   ctx.fillRect(j*10-2.2,i*64-0.7,4.4,1.4);
+  }
+ }
+ // Building footprints, drawn from the same collision bounds as the 3D city.
+ ctx.fillStyle='#65727a';ctx.strokeStyle='#c5c9bd';ctx.lineWidth=1.1;
+ for(const b of buildingBounds){const w=b.maxX-b.minX,d=b.maxZ-b.minZ;ctx.fillRect(b.minX,b.minZ,w,d);ctx.strokeRect(b.minX,b.minZ,w,d)}
+ // A few parks and planted courtyards to make blocks easier to distinguish.
+ ctx.fillStyle='#477b58';
+ for(const [x,z] of [[-96,-96],[32,-96],[160,-32],[-96,96],[160,160]]){ctx.fillRect(x-3,z-3,6,6)}
+ // Convenience store marker.
+ ctx.fillStyle='#68e5d0';ctx.strokeStyle='#d5fff5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(20,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+ // Mission marker.
+ if(!missionDone){ctx.fillStyle='#ffd45e';ctx.strokeStyle='#fff0b4';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(88,88,4.2,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ ctx.restore();
+ // Player arrow points in the same forward direction as the character/vehicle.
+ const heading=activeCar?activeCar.angle:player.rotation.y;
+ ctx.save();ctx.translate(center,center);ctx.rotate(heading);
+ ctx.fillStyle='#ffe16a';ctx.strokeStyle='#fff8d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ // Cardinal indicator and map scale.
+ ctx.fillStyle='#eaf4f4';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('N',center,13);
+ ctx.fillStyle='#d8e4e5';ctx.fillRect(196,237,30,2);ctx.font='8px sans-serif';ctx.textAlign='right';ctx.fillText('70 m',228,233);
+}
 let mapAccumulator=0;
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;if(started)update(dt);mapAccumulator+=dt;if(mapAccumulator>=.12){drawMap();mapAccumulator=0}renderer.render(scene,camera)}
 frame();
