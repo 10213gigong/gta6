@@ -839,55 +839,66 @@ function update(dt){
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
   const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){const baseX=activeBusiness==='store'||activeBusiness==='cafe'?300:330,baseZ=activeBusiness==='cafe'||activeBusiness==='office'?330:300;player.position.x=clamp(player.position.x,baseX-7.8,baseX+7.8);player.position.z=clamp(player.position.z,baseZ-7.8,baseZ+7.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
- // Traffic follows two separated lanes, obeys coordinated signals and maintains safe headway.
+ // Traffic uses predictive headway braking and a final overlap guard.
  updateTrafficSignals(dt);
  for(const c of trafficCars){
   if(c.occupied)continue;
   const dir=c.trafficDirection;
-  let gap=Infinity;
-  for(const other of trafficCars){
-   if(other===c||other.occupied||other.trafficLane!==c.trafficLane)continue;
-   const distance=(other.mesh.position.x-c.mesh.position.x)*dir;
-   if(distance>0)gap=Math.min(gap,distance);
+  let frontCenterGap=Infinity;
+  for(const other of cars){
+   if(other===c||!other.mesh)continue;
+   const lateral=Math.abs(other.mesh.position.z-c.trafficLane);
+   if(lateral>2.85)continue;
+   const ahead=(other.mesh.position.x-c.mesh.position.x)*dir;
+   if(ahead>0&&ahead<36)frontCenterGap=Math.min(frontCenterGap,ahead);
   }
-  // Detect parked/slow vehicles and pedestrians ahead in the same lane.
-  for(const other of cars){if(other===c||other===activeCar||other.occupied)continue;const lateral=Math.abs(other.mesh.position.z-c.trafficLane);if(lateral>2.25)continue;const ahead=(other.mesh.position.x-c.mesh.position.x)*dir;if(ahead>0&&ahead<22)gap=Math.min(gap,ahead)}
+  // Convert center-to-center spacing into usable clearance, then brake for the
+  // current speed rather than waiting until the previous fixed threshold.
+  const clearGap=frontCenterGap===Infinity?Infinity:Math.max(0,frontCenterGap-5.4);
+  let targetSpeed=c.trafficCruise;
+  if(clearGap<24){
+   const safeSpeed=Math.sqrt(2*7.2*Math.max(0,clearGap-2.2));
+   targetSpeed=Math.min(targetSpeed,safeSpeed);
+  }
   let pedestrianGap=Infinity;
   for(const npc of pedestrians){
    const lateral=Math.abs(npc.group.position.z-c.trafficLane);
    const ahead=(npc.group.position.x-c.mesh.position.x)*dir;
-   if(lateral<3.2&&ahead>0&&ahead<12)gap=Math.min(gap,ahead*.8);
-   if(npc.crossing&&npc.crossingInProgress&&lateral<4.4&&ahead>0&&ahead<18)pedestrianGap=Math.min(pedestrianGap,ahead);
+   if(npc.crossing&&npc.crossingInProgress&&lateral<4.4&&ahead>0&&ahead<20)pedestrianGap=Math.min(pedestrianGap,ahead);
+   else if(!npc.crossing&&lateral<2.5&&ahead>0&&ahead<10)pedestrianGap=Math.min(pedestrianGap,ahead);
   }
-  let targetSpeed=gap<13?Math.max(0,c.trafficCruise*(gap-3)/10):c.trafficCruise;
-  // Give people already on the zebra crossing priority and stop before the crossing.
-  if(pedestrianGap<12){
-   const yieldSpeed=Math.sqrt(2*6.5*Math.max(0,pedestrianGap-5));
-   targetSpeed=Math.min(targetSpeed,yieldSpeed);
-   if(pedestrianGap<4.5)targetSpeed=0;
+  // Yield to people occupying the vehicle lane or crossing the road.
+  if(pedestrianGap<14){
+   const pedestrianSpeed=Math.sqrt(2*8*Math.max(0,pedestrianGap-5.2));
+   targetSpeed=Math.min(targetSpeed,pedestrianSpeed);
+   if(pedestrianGap<5.2)targetSpeed=0;
   }
   // Brake smoothly for a red or yellow light before the stop line.
-  let nextIntersection=Math.round(c.mesh.position.x/64)*64;if((nextIntersection-c.mesh.position.x)*c.trafficDirection<8)nextIntersection+=c.trafficDirection*64;
-  const stopLine=nextIntersection-c.trafficDirection*6;
-  const signalDistance=(stopLine-c.mesh.position.x)*c.trafficDirection;
-  if(getTrafficSignalState(dir)!=='green'&&signalDistance>0&&signalDistance<30){
-   const safeDistance=Math.max(0,signalDistance-1.8);
-   const signalSpeed=Math.sqrt(2*5.2*safeDistance);
-   targetSpeed=Math.min(targetSpeed,signalSpeed);
+  let nextIntersection=Math.round(c.mesh.position.x/64)*64;
+  if((nextIntersection-c.mesh.position.x)*dir<8)nextIntersection+=dir*64;
+  const stopLine=nextIntersection-dir*6;
+  const signalDistance=(stopLine-c.mesh.position.x)*dir;
+  if(getTrafficSignalState(dir)!=='green'&&signalDistance>0&&signalDistance<34){
+   const safeDistance=Math.max(0,signalDistance-2.2);
+   targetSpeed=Math.min(targetSpeed,Math.sqrt(2*6.8*safeDistance));
   }
   const currentSpeed=Math.abs(c.speed);
-  const brakingResponse=pedestrianGap<12?9:gap<13?5:1.8;
-  const nextSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,brakingResponse,dt);
-  c.speed=dir*nextSpeed;
-  const heading=Math.atan2(dir,0); // align nose with travel direction
-   c.mesh.rotation.y=heading;
-   c.mesh.position.x+=Math.sin(heading)*c.speed*dt;
-   c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,c.trafficLane,5,dt);
+  const response=pedestrianGap<14?10:clearGap<24?6.5:2.2;
+  c.speed=dir*THREE.MathUtils.damp(currentSpeed,targetSpeed,response,dt);
+  const heading=Math.atan2(dir,0);
+  c.mesh.rotation.y=heading;
+  let advance=Math.abs(c.speed)*dt;
+  // Last-resort geometric guard prevents two vehicle bodies overlapping
+  // when frame time spikes or a lead vehicle brakes abruptly.
+  if(frontCenterGap!==Infinity)advance=Math.min(advance,Math.max(0,frontCenterGap-5.4));
+  c.mesh.position.x+=dir*advance;
+  if(frontCenterGap!==Infinity&&frontCenterGap<=5.4)c.speed=0;
+  c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,c.trafficLane,5,dt);
   if((dir===1&&c.mesh.position.x>226)||(dir===-1&&c.mesh.position.x< -226)){
    const spawnX=dir===1?-226:226;
    let clear=true;
    for(const other of trafficCars){
-    if(other!==c&&other.trafficLane===c.trafficLane&&Math.abs(other.mesh.position.x-spawnX)<24){clear=false;break}
+    if(other!==c&&other.trafficLane===c.trafficLane&&Math.abs(other.mesh.position.x-spawnX)<28){clear=false;break}
    }
    if(clear)c.mesh.position.x=spawnX;
    else c.mesh.position.x=dir===1?225:-225;
