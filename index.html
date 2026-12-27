@@ -797,28 +797,27 @@ const rainMaterial=new THREE.PointsMaterial({color:0xa8c9dc,size:lowPower?.075:.
 const rainField=new THREE.Points(rainGeometry,rainMaterial);rainField.frustumCulled=false;scene.add(rainField);
 for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*34;rainPositions[i*3+2]=(Math.random()-.5)*90}
 rainGeometry.attributes.position.needsUpdate=true;
-let weatherElapsed=0,weatherState=-1;
+let weatherElapsed=0,weatherState=0;
 function updateWeather(dt){
  weatherElapsed=(weatherElapsed+dt)%240;
  const next=weatherElapsed>=105&&weatherElapsed<165?2:(weatherElapsed>=75&&weatherElapsed<105||weatherElapsed>=165&&weatherElapsed<190?1:0);
  if(next!==weatherState){
   weatherState=next;
   $('weatherLabel').textContent=next===2?'비':next===1?'흐림':'맑음';
-  toast(next===2?'날씨 변화 · 비가 내립니다.':next===1?'날씨 변화 · 구름이 많아졌습니다.':'날씨 변화 · 하늘이 개었습니다.');
+  if(next!==0||weatherElapsed>1)toast(next===2?'날씨 변화 · 비가 내립니다.':next===1?'날씨 변화 · 구름이 많아졌습니다.':'날씨 변화 · 하늘이 개었습니다.');
  }
  const rainTarget=weatherState===2? .68:0;
  rainMaterial.opacity=THREE.MathUtils.damp(rainMaterial.opacity,rainTarget,2.4,dt);
  const cloud=weatherState===1?.72:weatherState===2?.48:0;
- hemi.intensity=THREE.MathUtils.damp(hemi.intensity,(.42+1.75)* (1-cloud*.42),1.2,dt);
  asphalt.roughness=THREE.MathUtils.damp(asphalt.roughness,weatherState===2?.28:.92,1.1,dt);
  asphalt.color.lerp(new THREE.Color(weatherState===2?0x18232d:0x29323a),Math.min(1,dt*1.2));
  const attr=rainGeometry.attributes.position;
  if(weatherState===2||rainMaterial.opacity>.02){
   for(let i=0;i<rainCount;i++){
    const k=i*3;rainPositions[k]+=dt*1.4;rainPositions[k+1]-=dt*27;rainPositions[k+2]+=dt*3;
-   if(rainPositions[k+1]<0){rainPositions[k]=player.position.x+(Math.random()-.5)*90;rainPositions[k+1]=22+Math.random()*14;rainPositions[k+2]=player.position.z+(Math.random()-.5)*90}
+   if(rainPositions[k+1]<0){rainPositions[k]=(Math.random()-.5)*90;rainPositions[k+1]=22+Math.random()*14;rainPositions[k+2]=(Math.random()-.5)*90}
   }
-  rainField.position.set(0,0,0);attr.needsUpdate=true;
+  rainField.position.set(player.position.x,0,player.position.z);attr.needsUpdate=true;
  }else rainField.position.set(0,-1000,0);
 }
 // Dynamic 6-minute day/night cycle: lighting, sky, fog and city windows stay in sync.
