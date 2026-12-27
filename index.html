@@ -540,7 +540,10 @@ function toggleCar(){
  else toast('탑승할 차량 가까이 이동하세요.');
 }
 function updateHUD(){
- $('cash').textContent='
+ $('cash').textContent=String.fromCharCode(36)+cash.toLocaleString();
+ $('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted);
+ $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';
+}
 function toggleShop(){
  if(inShop){
   inShop=false;shopInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;toast('편의점에서 나왔습니다.');return;
