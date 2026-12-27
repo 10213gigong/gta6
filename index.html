@@ -156,7 +156,54 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
   box(scene,x+w*.2,h+.12,z,1.2,.7,1.2,roofMat);
  }
 }
-
+ 
+// Street-level details: trees, planters, benches and pedestrian lighting.
+const streetMetal=mat(0x34424a,.65,.45),woodMat=mat(0x8a6848),treeBark=mat(0x624a35),leafMats=[mat(0x356b4d),mat(0x477d57),mat(0x5b8752)];
+function addStreetTree(x,z,variant=0){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(g,0,.05,0,.48,3.1,.48,treeBark);
+ const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.15+variant*.18,1),leafMats[variant%leafMats.length]);
+ crown.position.set(0,3.25,0);crown.scale.set(1,1.12,.92);crown.castShadow=true;g.add(crown);
+ box(g,0,.08,0,3.2,.18,3.2,mat(0x72766b));
+}
+function addStreetLamp(x,z,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ box(g,0,.08,0,.24,5.7,.24,streetMetal);
+ box(g,.72,5.55,0,1.55,.18,.22,streetMetal);
+ box(g,1.38,5.38,0,.58,.22,.5,mat(0xd6d2ad));
+ box(g,-.1,.08,0,.72,.18,.72,streetMetal);
+}
+function addBench(x,z,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ box(g,0,.62,0,2.2,.16,.62,woodMat);
+ box(g,0,1.12,-.24,2.2,.82,.14,woodMat);
+ for(const side of [-.78,.78])box(g,side,.28,0,.14,.58,.5,streetMetal);
+}
+for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
+ if(Math.abs(gx)===2&&Math.abs(gz)===2)continue;
+ const cx=gx*64+32,cz=gz*64+32;
+ addStreetTree(cx-21,cz+20,(gx-gz+6)%3);
+ addStreetTree(cx+21,cz-20,(gx+gz+6)%3);
+ addStreetLamp(cx-21,cz-20,Math.PI/4);
+ addStreetLamp(cx+21,cz+20,-Math.PI*3/4);
+ addBench(cx-16,cz+20,Math.PI/2);
+}
+// Zebra crossings and stop lines at the busiest central intersections.
+const crossingMat=mat(0xd8ddd8),stopLineMat=mat(0xe3e0d3);
+for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){
+ const x=ix*64,z=iz*64;
+ for(let n=-3;n<=3;n++){
+  box(scene,x+n*1.65,.095,z-9.1,1.05,.025,.72,crossingMat);
+  box(scene,x+n*1.65,.095,z+9.1,1.05,.025,.72,crossingMat);
+  box(scene,x-9.1,.095,z+n*1.65,.72,.025,1.05,crossingMat);
+  box(scene,x+9.1,.095,z+n*1.65,.72,.025,1.05,crossingMat);
+ }
+ box(scene,x,.094,z-11.2,13,.025,.22,stopLineMat);
+ box(scene,x,.094,z+11.2,13,.025,.22,stopLineMat);
+ box(scene,x-11.2,.094,z, .22,.025,13,stopLineMat);
+ box(scene,x+11.2,.094,z, .22,.025,13,stopLineMat);
+}
+ 
  // Place the remaining official member illustrations around the city.
 const stellivePosterSites=[[-2,-1,0,1],[-2,0,1,-1],[-2,1,2,1],[-1,-2,0,-1],[-1,-1,1,1],[-1,1,2,-1],[0,-2,1,1],[0,1,2,-1],[1,-2,0,1],[1,-1,1,-1],[1,1,2,1],[2,0,0,-1]];
 const stellivePosterIds=['yuni','huya','hina','mashiro','lize','shibuki','rin','riko','toa','rang','hiyori','mary'];
