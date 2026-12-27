@@ -245,7 +245,18 @@ box(shopFront,.62,1.35,-.43,.07,.07,.08,mat(0xd9a85b,.55,.2));
 const shopSign=new THREE.Mesh(new THREE.BoxGeometry(5.6,.62,.16),mat(0x12313b));shopSign.position.set(0,3.15,-.43);shopFront.add(shopSign);
 const shopLetters=new THREE.Mesh(new THREE.BoxGeometry(3.6,.12,.04),mat(0x9af5df));shopLetters.position.set(0,3.15,-.54);shopFront.add(shopLetters);
 const shopMarker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,28),mat(0x70eadb,.3,.2));shopMarker.rotation.x=Math.PI/2;shopMarker.position.set(20,.16,7.2);scene.add(shopMarker);
+// Second walk-in business: a waterfront cafe with a separate interior.
+const cafeFront=new THREE.Group();scene.add(cafeFront);cafeFront.position.set(-44,0,9);
+box(cafeFront,0,0,0,9,4.4,.5,mat(0x493c36));box(cafeFront,0,3.35,-.3,9,.8,.18,mat(0x302b35));box(cafeFront,0,3.35,-.18,8.3,.48,.06,mat(0xd7a66b));
+box(cafeFront,-2.7,.2,-.32,2.3,2.7,.1,glass);box(cafeFront,2.7,.2,-.32,2.3,2.7,.1,glass);box(cafeFront,0,.05,-.35,1.5,2.9,.14,mat(0x76513b));
+const cafeMarker=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,8,28),mat(0xf0bd78,.3,.2));cafeMarker.rotation.x=Math.PI/2;cafeMarker.position.set(-44,.16,7.2);scene.add(cafeMarker);
 const shopInterior=new THREE.Group();scene.add(shopInterior);shopInterior.position.set(300,0,300);shopInterior.visible=false;
+const cafeInterior=new THREE.Group();scene.add(cafeInterior);cafeInterior.position.set(300,0,330);cafeInterior.visible=false;
+const cafeFloor=mat(0x786b5d),cafeWall=mat(0xd9c5a7),cafeWood=mat(0x76513b),cafeSeat=mat(0x536b69);
+box(cafeInterior,0,-.25,0,18,.5,16,cafeFloor);box(cafeInterior,0,0,-8,18,5,.35,cafeWall);box(cafeInterior,-9,0,0,.35,5,16,cafeWall);box(cafeInterior,9,0,0,.35,5,16,cafeWall);box(cafeInterior,0,0,8,18,5,.35,cafeWall);box(cafeInterior,0,4.9,0,18,.25,16,mat(0x343039));
+for(const [x,z] of [[-4,-3],[3,-3],[-4,3],[3,3]]){box(cafeInterior,x,0,z,2.3,.18,1.7,cafeWood);for(const sx of [-.8,.8])box(cafeInterior,x+sx,0,z+1.35,.55,1.05,.55,cafeSeat)}
+box(cafeInterior,0,0,-6,6,1.1,1.1,cafeWood);for(let i=0;i<5;i++)box(cafeInterior,-2+i,1,-6,.55,.35,.45,productMats[i%productMats.length]);
+const cafeLamp=new THREE.PointLight(0xffd8a3,32,24);cafeLamp.position.set(0,4.2,0);cafeInterior.add(cafeLamp);
 const floorMat=mat(0x777b78),wallMat=mat(0xd0c5ad),shelfMat=mat(0x4d5960),counterMat=mat(0x76533d),productMats=[0xe2b84f,0x6ab4a4,0xd16e61,0x6d82bf].map(c=>mat(c));
 box(shopInterior,0,-.25,0,18,.5,16,floorMat);
 box(shopInterior,0,0,-8,18,5,.35,wallMat);
@@ -524,7 +535,7 @@ function talkToNearbyPedestrian(){
  const lines=['이 동네는 해변 쪽이 볼 만해요.','오늘 도로가 꽤 붐비네요.','근처 상점은 큰길을 따라가면 나옵니다.','조심해서 다니세요. 좋은 하루 보내요.','요즘 이 도시가 빠르게 바뀌고 있어요.'];
  toast('시민: “'+lines[nearest.index%lines.length]+'”');
 }
-let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let inShop=false,shopReturnPosition=null,lastDrivenCar=null;
+let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let inShop=false,activeBusiness='store',shopReturnPosition=null,lastDrivenCar=null;
 let health=100,armor=0,stamina=100,engineLevel=1;
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'&&!e.repeat&&started)performMeleeAttack();if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(/^Digit[1234]$/.test(e.code)&&!e.repeat&&started)buyShopItem(Number(e.code.slice(-1)));if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -568,15 +579,23 @@ function updateHUD(){
  $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';$('vehicleCondition').textContent=activeCar?activeCar.typeName+' · '+Math.round(activeCar.condition)+'%':'-';
 }
 function toggleShop(){
- if(inShop){
-  inShop=false;shopInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;toast('편의점에서 나왔습니다.');return;
- }
+ if(inShop){inShop=false;shopInterior.visible=false;cafeInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;toast(activeBusiness==='cafe'?'카페에서 나왔습니다.':'편의점에서 나왔습니다.');return}
  if(activeCar){toast('차량에서 내린 뒤 입장하세요.');return}
- if(player.position.distanceTo(new THREE.Vector3(20,0,7.2))>4.2){toast('편의점 입구 가까이 이동하세요.');return}
- shopReturnPosition=player.position.clone();inShop=true;shopInterior.visible=true;player.position.set(300,0,5.8);player.rotation.y=0;yaw=0;toast('편의점에 입장했습니다. G 키로 나가기 · F 구매 · 1 구급키트 · 2 방탄 · 3 엔진 · 4 차량 정비($200).');
-}
+ const storeDistance=player.position.distanceTo(new THREE.Vector3(20,0,7.2)),cafeDistance=player.position.distanceTo(new THREE.Vector3(-44,0,7.2));
+ if(Math.min(storeDistance,cafeDistance)>4.8){toast('편의점 또는 해안 카페 입구로 이동하세요.');return}
+ activeBusiness=cafeDistance<storeDistance?'cafe':'store';shopReturnPosition=player.position.clone();inShop=true;
+ shopInterior.visible=activeBusiness==='store';cafeInterior.visible=activeBusiness==='cafe';
+ player.position.set(300,0,activeBusiness==='cafe'?35.8:5.8);player.rotation.y=0;yaw=0;
+ toast(activeBusiness==='cafe'?'해안 카페에 입장했습니다. G 키로 나가기 · F 식사 구매($30).':'편의점에 입장했습니다. G 키로 나가기 · F 구매 · 1 구급키트 · 2 방탄 · 3 엔진 · 4 차량 정비.');
+ }
 function buyShopItem(item=1){
  if(!inShop){talkToNearbyPedestrian();return}
+ if(activeBusiness==='cafe'){
+  const cafeCounter=new THREE.Vector3(300,0,324);
+  if(player.position.distanceTo(cafeCounter)>4.2){toast('카운터 앞으로 이동하세요.');return}
+  if(cash<30){toast('식사 비용 $30이 부족합니다.');return}
+  cash-=30;health=Math.min(100,health+25);stamina=Math.min(100,stamina+45);updateHUD();toast('따뜻한 식사 구매 · 체력과 스태미나 회복');return;
+ }
  const counterPosition=new THREE.Vector3(300,0,298);
  if(player.position.distanceTo(counterPosition)>3.4){toast('계산대 앞으로 이동하세요.');return}
  const stock={
@@ -616,7 +635,7 @@ function update(dt){
  updatePedestrians(dt);
  arrestCooldown=Math.max(0,arrestCooldown-dt);
  attackCooldown=Math.max(0,attackCooldown-dt);
- marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
+ marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);cafeMarker.rotation.z+=dt*.65;cafeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(!activeCar&&!inShop){
   const sprinting=!!keys.ShiftLeft||!!keys.ShiftRight;
@@ -663,7 +682,7 @@ function update(dt){
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,activeBusiness==='cafe'?322.2:292.2,activeBusiness==='cafe'?337.1:307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
  for(const c of trafficCars){
@@ -789,6 +808,7 @@ function drawMap(){
  for(const [x,z] of [[-96,-96],[32,-96],[160,-32],[-96,96],[160,160]]){ctx.fillRect(x-3,z-3,6,6)}
  // Convenience store marker.
  ctx.fillStyle='#68e5d0';ctx.strokeStyle='#d5fff5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(20,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f0bd78';ctx.strokeStyle='#fff0d5';ctx.beginPath();ctx.arc(-44,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
  // Mission marker.
  if(!missionDone){ctx.fillStyle='#ffd45e';ctx.strokeStyle='#fff0b4';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(marker.position.x,marker.position.z,4.2,0,Math.PI*2);ctx.fill();ctx.stroke()}
  ctx.restore();
