@@ -678,14 +678,41 @@ $('musicToggle').addEventListener('click',()=>radioEnabled?radioStop():radioPlay
 $('musicTrack').addEventListener('change',()=>{if(radioEnabled)radioPlay()});
 $('musicVolume').addEventListener('input',e=>{if(radioMaster&&radioCtx)radioMaster.gain.setTargetAtTime(Number(e.target.value)/100*.22,radioCtx.currentTime,.04)});
 
-function saveGame(){const data={cash,health,armor,stamina,engineLevel,ownsApartment,ownsOffice,wanted,missionDone,player:{x:player.position.x,y:player.position.y,z:player.position.z}};try{localStorage.setItem('gta6-save-v1',JSON.stringify(data));toast('게임 진행 상황을 저장했습니다.')}catch(e){toast('저장 공간에 접근할 수 없습니다.')}}
-function loadGame(){try{const raw=localStorage.getItem('gta6-save-v1');if(!raw){toast('저장된 게임이 없습니다.');return}const d=JSON.parse(raw);cash=Math.max(0,Number(d.cash)||0);health=clamp(Number(d.health)||100,0,100);armor=clamp(Number(d.armor)||0,0,100);stamina=clamp(Number(d.stamina)||100,0,100);engineLevel=clamp(Number(d.engineLevel)||1,1,3);ownsApartment=!!d.ownsApartment;ownsOffice=!!d.ownsOffice;wanted=clamp(Number(d.wanted)||0,0,5);missionDone=!!d.missionDone;if(d.player&&Number.isFinite(d.player.x)&&Number.isFinite(d.player.z))player.position.set(d.player.x,0,d.player.z);updateHUD();toast('저장된 진행 상황을 불러왔습니다.')}catch(e){toast('저장 데이터가 손상되어 불러오지 못했습니다.')}}
+function buildSaveData(){
+ return {version:2,savedAt:Date.now(),cash,health,armor,stamina,engineLevel,ownsApartment,ownsOffice,officeIncomeTimer,wanted,missionDone,missionIndex,worldClock,
+  player:{x:player.position.x,y:player.position.y,z:player.position.z,yaw},
+  vehicles:cars.map(c=>({type:c.type,x:c.mesh.position.x,z:c.mesh.position.z,angle:c.angle,condition:c.condition}))};
+}
+function writeSave(showMessage=false){
+ try{localStorage.setItem('gta6-save-v1',JSON.stringify(buildSaveData()));if(showMessage)toast('게임 진행 상황과 차량 상태를 저장했습니다.');return true}
+ catch(e){if(showMessage)toast('저장 공간에 접근할 수 없습니다.');return false}
+}
+function saveGame(){writeSave(true)}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem('gta6-save-v1');if(!raw){toast('저장된 게임이 없습니다.');return}
+  const d=JSON.parse(raw);if(!d||typeof d!=='object')throw new Error('invalid save');
+  cash=Math.max(0,Number(d.cash)||0);health=clamp(Number.isFinite(Number(d.health))?Number(d.health):100,0,100);
+  armor=clamp(Number(d.armor)||0,0,100);stamina=clamp(Number.isFinite(Number(d.stamina))?Number(d.stamina):100,0,100);
+  engineLevel=clamp(Number(d.engineLevel)||1,1,3);ownsApartment=!!d.ownsApartment;ownsOffice=!!d.ownsOffice;
+  officeIncomeTimer=clamp(Number(d.officeIncomeTimer)||0,0,119.99);wanted=clamp(Number(d.wanted)||0,0,5);
+  missionDone=!!d.missionDone;missionIndex=clamp(Math.floor(Number(d.missionIndex)||0),0,missionStages.length-1);
+  worldClock=((Number(d.worldClock)||0)%1+1)%1;
+  if(d.player&&Number.isFinite(d.player.x)&&Number.isFinite(d.player.z)){player.position.set(clamp(d.player.x,-220,220),0,clamp(d.player.z,-220,220));yaw=Number.isFinite(d.player.yaw)?d.player.yaw:0}
+  if(Array.isArray(d.vehicles))d.vehicles.forEach((v,i)=>{const c=cars[i];if(!c||!v||c.type!==v.type)return;c.mesh.position.set(clamp(Number(v.x)||0,-220,220),0,clamp(Number(v.z)||0,-220,220));c.angle=Number.isFinite(v.angle)?v.angle:0;c.mesh.rotation.y=c.angle;c.condition=clamp(Number(v.condition)||100,0,100);c.speed=0;c.lateralSpeed=0});
+  if(missionDone){marker.visible=false;$('mission').querySelector('h3').textContent='모든 계약 완료';$('missionText').textContent='모든 임무를 완료했습니다. 자유롭게 도시를 탐험하세요.'}
+  else{const stage=missionStages[missionIndex];marker.visible=true;marker.position.set(stage.x,0,stage.z);$('mission').querySelector('h3').textContent='임무 '+(missionIndex+1)+' / '+missionStages.length+' · '+stage.name;$('missionText').textContent=stage.objective+' '+stage.description}
+  updateHUD();toast('저장된 진행 상황과 차량 상태를 불러왔습니다.');
+ }catch(e){toast('저장 데이터가 손상되어 불러오지 못했습니다.')}
+}
 $('saveGame').addEventListener('click',saveGame);$('loadGame').addEventListener('click',loadGame);
 function start(){started=true;$('center').style.display='none';radioPlay();renderer.domElement.requestPointerLock();toast('첫 임무 마커를 찾아가세요.')}
 $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
+let autosaveElapsed=0;
 function update(dt){
+ autosaveElapsed+=dt;if(autosaveElapsed>=45){autosaveElapsed=0;writeSave(false)}
  updatePedestrians(dt);if(ownsOffice){officeIncomeTimer+=dt;if(officeIncomeTimer>=120){const payments=Math.floor(officeIncomeTimer/120);officeIncomeTimer-=payments*120;cash+=payments*250;updateHUD();toast('사무실 운영 수익 '+(payments*250)+' 달러');}}
  arrestCooldown=Math.max(0,arrestCooldown-dt);
  attackCooldown=Math.max(0,attackCooldown-dt);
