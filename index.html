@@ -557,14 +557,15 @@ function buyShopItem(item=1){
  const counterPosition=new THREE.Vector3(300,0,298);
  if(player.position.distanceTo(counterPosition)>3.4){toast('계산대 앞으로 이동하세요.');return}
  const stock={
-  1:{name:'구급 키트',price:75,can:()=>health<100,apply:()=>{health=Math.min(100,health+45)} ,fail:'체력이 이미 가득 찼습니다.'},
+  1:{name:'구급 키트',price:75,can:()=>health<100,apply:()=>{health=Math.min(100,health+45)},fail:'체력이 이미 가득 찼습니다.'},
   2:{name:'방탄 조끼',price:150,can:()=>armor<100,apply:()=>{armor=Math.min(100,armor+50)},fail:'방탄 수치가 이미 가득 찼습니다.'},
-  3:{name:'엔진 튜닝',price:300,can:()=>engineLevel<3,apply:()=>{engineLevel++;cars.forEach(car=>{if(!car.isTraffic)car.maxSpeed=42+(engineLevel-1)*7})},fail:'엔진은 이미 최고 단계입니다.'}
+  3:{name:'엔진 튜닝',price:300,can:()=>engineLevel<3,apply:()=>{engineLevel++},fail:'엔진은 이미 최고 단계입니다.'}
  };
  const product=stock[item]||stock[1];
  if(!product.can()){toast(product.fail);return}
- if(cash<product.price){toast('현금이 부족합니다. 필요 금액 
-
+ if(cash<product.price){toast('현금이 부족합니다. 필요 금액 '+product.price);return}
+ cash-=product.price;product.apply();updateHUD();toast(product.name+' 구매 완료 · 지출 '+product.price);
+}
 // Four original synthesized BGM themes. No third-party or copyrighted recordings.
 const radioTracks={
  coast:{bpm:92,scale:[0,3,5,7,10],root:110,chords:[0,5,3,4],wave:'triangle'},
