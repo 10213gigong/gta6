@@ -37,13 +37,13 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 </style>
 </head>
 <body>
-<div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div><div class="stat">체력<b id="health">100</b></div><div class="stat">방탄<b id="armor">0</b></div><div class="stat">체력(달리기)<b id="stamina">100</b></div><div class="stat">엔진<b id="engine">1단계</b></div><div class="stat">도시 시각<b id="worldTime">오후 4:00</b></div><div class="stat">날씨<b id="weatherLabel">맑음</b></div></div></div></div>
+<div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div><div class="stat">체력<b id="health">100</b></div><div class="stat">방탄<b id="armor">0</b></div><div class="stat">체력(달리기)<b id="stamina">100</b></div><div class="stat">엔진<b id="engine">1단계</b></div><div class="stat">차량 상태<b id="vehicleCondition">-</b></div><div class="stat">도시 시각<b id="worldTime">오후 4:00</b></div><div class="stat">날씨<b id="weatherLabel">맑음</b></div></div></div></div>
 <canvas id="map" width="256" height="256"></canvas><div id="cross"></div><div id="music"><strong>CITY RADIO</strong><select id="musicTrack" aria-label="배경음악 선택"><option value="coast">해안 드라이브</option><option value="night">야간 시티</option><option value="chase">추격전</option><option value="explore">도시 탐험</option></select><div class="musicrow"><button id="musicToggle" type="button">음악 켜기</button></div><div class="musicrow"><label for="musicVolume">음량</label><input id="musicVolume" type="range" min="0" max="100" value="28"></div><small id="musicStatus">게임 시작 후 재생됩니다</small></div>
 <div id="mission" class="panel"><h3>임무 1 / 4 · FIRST CONTACT</h3><p id="missionText">도보로 연락책에게 접근하세요. 지도에 표시된 노란 마커를 확인하세요.</p></div>
 <div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민 대화 / 상점 구매<br><span class="key">R</span> 근접 공격<br><span class="key">G</span> 상점 입장·퇴장<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
 <div id="touchControls" aria-label="모바일 조작">
  <div class="touch-pad"><button data-key="KeyW" aria-label="앞으로">▲</button><button data-key="KeyA" aria-label="왼쪽">◀</button><button data-key="KeyS" aria-label="뒤로">▼</button><button data-key="KeyD" aria-label="오른쪽">▶</button></div>
- <div class="touch-actions"><button data-key="ShiftLeft">달리기</button><button data-action="car">탑승</button><button data-action="interact">상호작용</button><button data-action="shop">상점</button><button data-key="Space">점프</button><button data-action="attack">공격</button><button data-key="Digit1">회복</button><button data-key="Digit2">방탄</button><button data-key="Digit3">엔진</button></div>
+ <div class="touch-actions"><button data-key="ShiftLeft">달리기</button><button data-action="car">탑승</button><button data-action="interact">상호작용</button><button data-action="shop">상점</button><button data-key="Space">점프</button><button data-action="attack">공격</button><button data-key="Digit1">회복</button><button data-key="Digit2">방탄</button><button data-key="Digit3">엔진</button><button data-key="Digit4">수리</button></div>
 </div>
 <div id="toast"></div>
 <div id="center"><div class="dialog"><div class="eyebrow">OPEN-WORLD ACTION GAME</div><h1>GTA6</h1><p>밤이 끝나지 않는 해안 도시. 직접 걷고, 차를 몰고, 임무를 수행하며 도시를 탐험하세요. 이 빌드는 오픈월드 기반 시스템을 검증하는 초기 플레이어블 프로토타입입니다.</p><p><b>목표:</b> 첫 임무를 찾아가고, 도시에서 차량을 확보한 뒤 자유롭게 탐험하세요.</p><button id="start">게임 시작</button></div></div>
@@ -355,7 +355,7 @@ function makeCar(x,z,color,angle=0,parked=true){
  box(g,0,.45,0,2.25,.72,4.4,paint);box(g,0,1.05,-.15,1.75,.72,2.15,glass);
  for(const sx of [-1,1])for(const sz of [-1,1]){const pivot=new THREE.Group();pivot.position.set(sx*1.12,.38,sz*1.42);g.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),tire);wheel.rotation.z=Math.PI/2;pivot.add(wheel);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.235,12),hub);cap.rotation.z=Math.PI/2;pivot.add(cap);wheelPivots.push({pivot,front:sz>0})}
  box(g,-.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));box(g,.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));
- g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,lateralSpeed:0,angle,occupied:false,parked,isTraffic:!parked,maxSpeed:42,wheelPivots,steer:0};cars.push(c);return c;
+ g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,lateralSpeed:0,angle,occupied:false,parked,isTraffic:!parked,maxSpeed:42,condition:100,wheelPivots,steer:0};cars.push(c);return c;
 }
 for(let i=0;i<24;i++){const x=(i%6-2.5)*64+((i%2)?-13:13),z=(Math.floor(i/6)-1.5)*64+((i%3)?-13:13);makeCar(x,z,carColors[i%carColors.length],(i%2)?0:Math.PI/2,true)}
 // Two-way traffic on the main east-west road. Cars are assigned stable lanes and directions.
@@ -457,8 +457,9 @@ function updatePedestrians(dt){
   else if(threat>=3){npc.state='evade';npc.stateTimer=Math.max(npc.stateTimer,1.1)}
   else if(threat>=1&&npc.state==='walk'&&npc.stateTimer<=0){npc.state='observe';npc.stateTimer=.65+(npc.index%4)*.18}
   else if((npc.state==='evade'||npc.state==='flee')&&npc.stateTimer<=0&&threat===0){npc.state='walk'}
-  else if(npc.state==='observe'&&npc.stateTimer<=0){npc.state='walk'}
+  else if((npc.state==='observe'||npc.state==='pause')&&npc.stateTimer<=0){npc.state='walk'}
   let moveX=0,moveZ=0,moveSpeed=npc.speed;
+  if(npc.state==='walk'&&npc.stateTimer<=0&&npc.index%3===0&&playerDistance>9){npc.state='pause';npc.stateTimer=1.1+(npc.lookPhase%1)*1.4;}
   if(npc.state==='walk'){
    const target=npc.route[npc.index],dx=target.x-pos.x,dz=target.z-pos.z,distance=Math.hypot(dx,dz);
    if(distance<1.1)npc.index=(npc.index+1)%npc.route.length;
@@ -469,7 +470,7 @@ function updatePedestrians(dt){
    // Slight lateral variation prevents citizens from forming a single escape line.
    const side=(npc.phase%2<1?1:-1)*.22;const ox=moveX;moveX=ox-moveZ*side;moveZ+=ox*side;
    moveSpeed=npc.state==='flee'?npc.speed*2.35:npc.speed*1.75;
-  }else if(npc.state==='observe'){
+  }else if(npc.state==='observe'||npc.state==='pause'){
    const away=Math.atan2(player.position.x-pos.x,player.position.z-pos.z);
    npc.group.rotation.y=away+Math.PI;
   }
@@ -519,7 +520,7 @@ function talkToNearbyPedestrian(){
 }
 let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let inShop=false,shopReturnPosition=null;
 let health=100,armor=0,stamina=100,engineLevel=1;
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'&&!e.repeat&&started)performMeleeAttack();if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(/^Digit[123]$/.test(e.code)&&!e.repeat&&started)buyShopItem(Number(e.code.slice(-1)));if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'&&!e.repeat&&started)performMeleeAttack();if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(/^Digit[1234]$/.test(e.code)&&!e.repeat&&started)buyShopItem(Number(e.code.slice(-1)));if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('#touchControls [data-key]').forEach(button=>{
  const code=button.dataset.key;
@@ -550,7 +551,7 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domEl
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2400)}
 function toggleCar(){
  if(!started)return;
- if(activeCar){activeCar.occupied=false;player.position.copy(activeCar.mesh.position);player.position.x+=Math.sin(activeCar.angle)*2.4;player.position.z+=Math.cos(activeCar.angle)*2.4;player.rotation.y=activeCar.angle;activeCar=null;player.visible=true;$('mode').textContent='도보';toast('차량에서 내렸습니다.');return}
+ if(activeCar){activeCar.occupied=false;player.position.copy(activeCar.mesh.position);player.position.x+=Math.sin(activeCar.angle)*2.4;player.position.z+=Math.cos(activeCar.angle)*2.4;player.rotation.y=activeCar.angle;activeCar=null;player.visible=true;$('mode').textContent='도보';updateHUD();toast('차량에서 내렸습니다.');return}
  let best=null,dist=4.5;for(const c of cars){if(c.occupied)continue;const d=player.position.distanceTo(c.mesh.position);if(d<dist){best=c;dist=d}}
  if(best){activeCar=best;best.occupied=true;player.visible=false;yaw=best.angle;vehicleCameraOffset=0;$('mode').textContent='운전';wanted=Math.min(5,Math.max(1,wanted));toast('차량을 확보했습니다. 수배 단계가 상승했습니다.');updateHUD()}
  else toast('탑승할 차량 가까이 이동하세요.');
@@ -558,7 +559,7 @@ function toggleCar(){
 function updateHUD(){
  $('cash').textContent=String.fromCharCode(36)+cash.toLocaleString();
  $('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted);
- $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';
+ $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';$('vehicleCondition').textContent=activeCar?Math.round(activeCar.condition)+'%':'-';
 }
 function toggleShop(){
  if(inShop){
@@ -566,7 +567,7 @@ function toggleShop(){
  }
  if(activeCar){toast('차량에서 내린 뒤 입장하세요.');return}
  if(player.position.distanceTo(new THREE.Vector3(20,0,7.2))>4.2){toast('편의점 입구 가까이 이동하세요.');return}
- shopReturnPosition=player.position.clone();inShop=true;shopInterior.visible=true;player.position.set(300,0,5.8);player.rotation.y=0;yaw=0;toast('편의점에 입장했습니다. G 키로 나가기, F 키로 상품 구매.');
+ shopReturnPosition=player.position.clone();inShop=true;shopInterior.visible=true;player.position.set(300,0,5.8);player.rotation.y=0;yaw=0;toast('편의점에 입장했습니다. G 키로 나가기 · F 구매 · 1 구급키트 · 2 방탄 · 3 엔진 · 4 차량 정비($200).');
 }
 function buyShopItem(item=1){
  if(!inShop){talkToNearbyPedestrian();return}
@@ -575,7 +576,8 @@ function buyShopItem(item=1){
  const stock={
   1:{name:'구급 키트',price:75,can:()=>health<100,apply:()=>{health=Math.min(100,health+45)},fail:'체력이 이미 가득 찼습니다.'},
   2:{name:'방탄 조끼',price:150,can:()=>armor<100,apply:()=>{armor=Math.min(100,armor+50)},fail:'방탄 수치가 이미 가득 찼습니다.'},
-  3:{name:'엔진 튜닝',price:300,can:()=>engineLevel<3,apply:()=>{engineLevel++},fail:'엔진은 이미 최고 단계입니다.'}
+  3:{name:'엔진 튜닝',price:300,can:()=>engineLevel<3,apply:()=>{engineLevel++},fail:'엔진은 이미 최고 단계입니다.'},
+  4:{name:'차량 정비',price:200,can:()=>!!activeCar&&activeCar.condition<100,apply:()=>{activeCar.condition=100},fail:'손상된 차량에 탑승한 상태에서 정비할 수 있습니다.'}
  };
  const product=stock[item]||stock[1];
  if(!product.can()){toast(product.fail);return}
@@ -626,7 +628,7 @@ function update(dt){
    }else c.speed+=throttle*(throttle<0?9.5:12.8)*dt;
   }else c.speed=THREE.MathUtils.damp(c.speed,0,handbrake?8:1.05,dt);
   if(handbrake)c.speed=THREE.MathUtils.damp(c.speed,0,5.5,dt);
-  c.maxSpeed=42+(engineLevel-1)*7;c.speed=clamp(c.speed,-12,c.maxSpeed);
+  c.maxSpeed=(42+(engineLevel-1)*7)*(.48+.52*c.condition/100);c.speed=clamp(c.speed,-12,c.maxSpeed);
   const speedFactor=clamp(Math.abs(c.speed)/8,0,1);
   const steeringLimit=THREE.MathUtils.lerp(.52,.25,speedFactor);
   c.steer=THREE.MathUtils.damp(c.steer,steer*steeringLimit,handbrake?10:6.5,dt);
@@ -645,7 +647,7 @@ function update(dt){
    const dx=c.mesh.position.x-other.mesh.position.x,dz=c.mesh.position.z-other.mesh.position.z;
    if(Math.hypot(dx,dz)<2.65){c.mesh.position.copy(previous);impact=true;break}
   }
-  if(impact){if(Math.abs(c.speed)>12){const damage=Math.min(22,Math.abs(c.speed)*.32);const absorbed=Math.min(armor,damage);armor-=absorbed;health=Math.max(0,health-(damage-absorbed));updateHUD();if(health<=0){cash=Math.max(0,cash-100);health=100;armor=0;player.position.set(0,0,0);c.mesh.position.set(0,0,0);c.speed=0;toast('큰 사고로 병원 이송 · 치료비 $100');}else toast('충돌 피해 · 체력/방탄 상태를 확인하세요.')}c.speed*=-.12;c.lateralSpeed*=.15;toast('충돌 · 속도가 감소했습니다.')}
+  if(impact){const vehicleDamage=Math.min(38,Math.max(4,Math.abs(c.speed)*.72));c.condition=Math.max(0,c.condition-vehicleDamage);updateHUD();if(c.condition<25)toast('차량 심각한 손상 · 정비가 필요합니다.');if(Math.abs(c.speed)>12){const damage=Math.min(22,Math.abs(c.speed)*.32);const absorbed=Math.min(armor,damage);armor-=absorbed;health=Math.max(0,health-(damage-absorbed));updateHUD();if(health<=0){cash=Math.max(0,cash-100);health=100;armor=0;player.position.set(0,0,0);c.mesh.position.set(0,0,0);c.speed=0;toast('큰 사고로 병원 이송 · 치료비 $100');}else toast('충돌 피해 · 체력/방탄 상태를 확인하세요.')}c.speed*=-.12;c.lateralSpeed*=.15;toast('충돌 · 속도가 감소했습니다.')}
   c.mesh.rotation.y=c.angle;
   for(const wheel of c.wheelPivots){
    if(wheel.front)wheel.pivot.rotation.y=c.steer;
@@ -667,7 +669,10 @@ function update(dt){
    const distance=(other.mesh.position.x-c.mesh.position.x)*dir;
    if(distance>0)gap=Math.min(gap,distance);
   }
-  const targetSpeed=gap<13?Math.max(2,c.trafficCruise*(gap-5)/8):c.trafficCruise;
+  // Detect parked/slow vehicles and pedestrians ahead in the same lane.
+  for(const other of cars){if(other===c||other===activeCar||other.occupied)continue;const lateral=Math.abs(other.mesh.position.z-c.trafficLane);if(lateral>2.25)continue;const ahead=(other.mesh.position.x-c.mesh.position.x)*dir;if(ahead>0&&ahead<22)gap=Math.min(gap,ahead)}
+  for(const npc of pedestrians){const lateral=Math.abs(npc.group.position.z-c.trafficLane);const ahead=(npc.group.position.x-c.mesh.position.x)*dir;if(lateral<3.2&&ahead>0&&ahead<12)gap=Math.min(gap,ahead*.8)}
+  const targetSpeed=gap<13?Math.max(0,c.trafficCruise*(gap-3)/10):c.trafficCruise;
   const currentSpeed=Math.abs(c.speed);
   const nextSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,gap<13?5:1.8,dt);
   c.speed=dir*nextSpeed;
