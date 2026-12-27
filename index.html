@@ -424,12 +424,14 @@ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.65,7,12,1,true),new TH
 const cops=[];
 const policeLightMaterials=[mat(0xff263f,.2,.25),mat(0x247dff,.2,.25)];
 function spawnCop(){
- const c=makeCar(player.position.x+35,player.position.z+35,0x263b55,0,true,'suv');
+ const index=cops.length,angle=index*2.399963,range=29+(index%2)*7;
+ const c=makeCar(player.position.x+Math.cos(angle)*range,player.position.z+Math.sin(angle)*range,0x263b55,angle,false,'suv');
+ c.parked=false;c.isPolice=true;c.dispatchIndex=index;c.pursuitStuck=0;
  const bar=new THREE.Group();bar.position.set(0,1.52,-.12);c.mesh.add(bar);
  box(bar,0,0,0,.92,.13,.42,mat(0x202a35));
  const red=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.38),policeLightMaterials[0]);red.position.x=-.25;bar.add(red);
  const blue=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.38),policeLightMaterials[1]);blue.position.x=.25;bar.add(blue);
- c.sirenLights=[red,blue];c.sirenPhase=Math.random()*Math.PI*2;
+ c.sirenLights=[red,blue];c.sirenPhase=index*.8;
  cops.push(c);return c;
 }
 
@@ -570,7 +572,7 @@ function talkToNearbyPedestrian(){
  const lines=['이 동네는 해변 쪽이 볼 만해요.','오늘 도로가 꽤 붐비네요.','근처 상점은 큰길을 따라가면 나옵니다.','조심해서 다니세요. 좋은 하루 보내요.','요즘 이 도시가 빠르게 바뀌고 있어요.'];
  toast('시민: “'+lines[nearest.index%lines.length]+'”');
 }
-let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let inShop=false,activeBusiness='store',shopReturnPosition=null,lastDrivenCar=null;
+let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let wantedEscapeTimer=0,policeSearchTimer=0,lastPoliceDistance=Infinity;let inShop=false,activeBusiness='store',shopReturnPosition=null,lastDrivenCar=null;
 let health=100,armor=0,stamina=100,engineLevel=1;let ownsApartment=false,ownsOffice=false,officeIncomeTimer=0;
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'&&!e.repeat&&started)performMeleeAttack();if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(/^Digit[1234]$/.test(e.code)&&!e.repeat&&started)buyShopItem(Number(e.code.slice(-1)));if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -809,30 +811,54 @@ function update(dt){
    else c.mesh.position.x=dir===1?225:-225;
   }
  }
- // Police pursuit: units predict the player's short-term position and coordinate approach.
+ // Dispatch enough patrol units for the current wanted level; units arrive from separated directions.
+ while(cops.length<wanted)spawnCop();
+ let nearestPolice=Infinity;
+ const target=activeCar?activeCar.mesh.position:player.position;
  for(let i=0;i<cops.length;i++){
   const p=cops[i];if(!p)continue;
-  if(i>=wanted){p.mesh.visible=false;continue}
+  if(i>=wanted){p.mesh.visible=false;p.speed=0;continue}
   p.mesh.visible=true;p.sirenPhase=(p.sirenPhase||0)+dt*10;
   if(p.sirenLights){p.sirenLights[0].visible=Math.sin(p.sirenPhase)>0;p.sirenLights[1].visible=!p.sirenLights[0].visible}
-  const target=activeCar?activeCar.mesh.position:player.position;
-  const lead=activeCar?clamp((activeCar.speed||0)*.22,-7,7):0;
-  const tx=target.x+Math.sin(activeCar?activeCar.angle:player.rotation.y)*lead;
-  const tz=target.z+Math.cos(activeCar?activeCar.angle:player.rotation.y)*lead;
+  const offsetAngle=i*2.399963,approachRadius=i===0?0:Math.min(9,3+i*1.4);
+  const lead=activeCar?clamp((activeCar.speed||0)*.24,-9,9):0;
+  const tx=target.x+Math.sin(activeCar?activeCar.angle:player.rotation.y)*lead+Math.cos(offsetAngle)*approachRadius;
+  const tz=target.z+Math.cos(activeCar?activeCar.angle:player.rotation.y)*lead+Math.sin(offsetAngle)*approachRadius;
   const dx=tx-p.mesh.position.x,dz=tz-p.mesh.position.z,d=Math.hypot(dx,dz)||1;
+  nearestPolice=Math.min(nearestPolice,Math.hypot(target.x-p.mesh.position.x,target.z-p.mesh.position.z));
   const desired=Math.atan2(dx,dz),turn=THREE.MathUtils.euclideanModulo(desired-p.angle+Math.PI,Math.PI*2)-Math.PI;
-  p.angle+=clamp(turn,-2.6*dt,2.6*dt);
-  const cruise=clamp(10+wanted*2.6,10,24);
-  p.speed=THREE.MathUtils.damp(p.speed,cruise,3.2,dt);
-  const nextX=p.mesh.position.x+Math.sin(p.angle)*p.speed*dt,nextZ=p.mesh.position.z+Math.cos(p.angle)*p.speed*dt;
-  p.mesh.position.x=clamp(nextX,-225,225);p.mesh.position.z=clamp(nextZ,-225,225);
-  resolveBuildingCollision(p.mesh,1.45);p.mesh.rotation.y=p.angle;
-  if(d<4.2&&arrestCooldown<=0){
+  const previous=p.mesh.position.clone();
+  p.angle+=clamp(turn,-(d<8?3.5:2.8)*dt,(d<8?3.5:2.8)*dt);
+  const cruise=clamp(11+wanted*3.1,11,27);
+  p.speed=THREE.MathUtils.damp(p.speed,cruise,3.5,dt);
+  p.mesh.position.x=clamp(p.mesh.position.x+Math.sin(p.angle)*p.speed*dt,-225,225);
+  p.mesh.position.z=clamp(p.mesh.position.z+Math.cos(p.angle)*p.speed*dt,-225,225);
+  resolveBuildingCollision(p.mesh,1.45);
+  // If blocked by city geometry or traffic, briefly steer around the obstruction.
+  const moved=Math.hypot(p.mesh.position.x-previous.x,p.mesh.position.z-previous.z);
+  if(moved<p.speed*dt*.28){p.pursuitStuck=(p.pursuitStuck||0)+dt;p.angle+=Math.PI*.42*dt;p.speed*=.82}
+  else p.pursuitStuck=Math.max(0,(p.pursuitStuck||0)-dt*2);
+  for(const other of cars){
+   if(other===p||!other.mesh||other===activeCar)continue;
+   const ox=p.mesh.position.x-other.mesh.position.x,oz=p.mesh.position.z-other.mesh.position.z,od=Math.hypot(ox,oz);
+   if(od>0.01&&od<3.1){p.mesh.position.x+=ox/od*.12;p.mesh.position.z+=oz/od*.12;p.speed*=.94}
+  }
+  p.mesh.rotation.y=p.angle;
+  const captureDistance=Math.hypot(target.x-p.mesh.position.x,target.z-p.mesh.position.z);
+  if(captureDistance<4.2&&arrestCooldown<=0){
    cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;
-   p.mesh.position.set(target.x+28+ i*3,0,target.z+28+i*2);p.speed=0;
+   p.mesh.position.set(target.x+25+ i*4,0,target.z+25+i*3);p.speed=0;
    toast('경찰에 체포되었습니다. 벌금 $25');updateHUD();
   }
  }
+ // Lose the police line of sight long enough to reduce one wanted star at a time.
+ if(wanted>0&&nearestPolice>58){wantedEscapeTimer+=dt;policeSearchTimer+=dt}
+ else{wantedEscapeTimer=Math.max(0,wantedEscapeTimer-dt*1.5);policeSearchTimer=0}
+ if(wanted>0&&wantedEscapeTimer>=18){
+  wanted=Math.max(0,wanted-1);wantedEscapeTimer=0;updateHUD();
+  toast(wanted===0?'경찰의 추적을 따돌렸습니다.':'경찰의 경계가 한 단계 낮아졌습니다.');
+ }
+
  const target=activeCar?activeCar.mesh.position:player.position;
  const camDist=inShop?7:(activeCar?12:9),cameraYaw=activeCar?activeCar.angle+vehicleCameraOffset:yaw;const camTarget=new THREE.Vector3(target.x+Math.sin(cameraYaw)*camDist*Math.cos(pitch),target.y+(inShop?3.2:(activeCar?5:4))+Math.sin(pitch)*camDist,target.z+Math.cos(cameraYaw)*camDist*Math.cos(pitch));
  camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
