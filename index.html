@@ -45,7 +45,7 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
  <div class="touch-pad"><button data-key="KeyW" aria-label="앞으로">▲</button><button data-key="KeyA" aria-label="왼쪽">◀</button><button data-key="KeyS" aria-label="뒤로">▼</button><button data-key="KeyD" aria-label="오른쪽">▶</button></div>
  <div class="touch-actions"><button data-key="ShiftLeft">달리기</button><button data-action="car">탑승</button><button data-action="interact">상호작용</button><button data-action="shop">상점</button><button data-key="Space">점프</button><button data-action="attack">공격</button><button data-key="Digit1">회복</button><button data-key="Digit2">방탄</button><button data-key="Digit3">엔진</button><button data-key="Digit4">수리</button></div>
 </div>
-<div id="toast"></div>
+<div id="toast"></div><div id="propertyStatus" style="position:fixed;left:18px;top:174px;padding:8px 11px;border-radius:8px;background:#081522dd;border:1px solid #42607888;font-size:10px;color:#dcebf5;pointer-events:none">부동산: 미소유</div><div id="saveControls" style="position:fixed;left:18px;top:220px;display:flex;gap:6px;z-index:6"><button id="saveGame" type="button" style="padding:7px 10px;font-size:10px">저장</button><button id="loadGame" type="button" style="padding:7px 10px;font-size:10px">불러오기</button></div>
 <div id="center"><div class="dialog"><div class="eyebrow">OPEN-WORLD ACTION GAME</div><h1>GTA6</h1><p>밤이 끝나지 않는 해안 도시. 직접 걷고, 차를 몰고, 임무를 수행하며 도시를 탐험하세요. 이 빌드는 오픈월드 기반 시스템을 검증하는 초기 플레이어블 프로토타입입니다.</p><p><b>목표:</b> 첫 임무를 찾아가고, 도시에서 차량을 확보한 뒤 자유롭게 탐험하세요.</p><button id="start">게임 시작</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -558,7 +558,7 @@ function talkToNearbyPedestrian(){
  toast('시민: “'+lines[nearest.index%lines.length]+'”');
 }
 let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let inShop=false,activeBusiness='store',shopReturnPosition=null,lastDrivenCar=null;
-let health=100,armor=0,stamina=100,engineLevel=1;
+let health=100,armor=0,stamina=100,engineLevel=1;let ownsApartment=false,ownsOffice=false,officeIncomeTimer=0;
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'&&!e.repeat&&started)performMeleeAttack();if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(/^Digit[1234]$/.test(e.code)&&!e.repeat&&started)buyShopItem(Number(e.code.slice(-1)));if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('#touchControls [data-key]').forEach(button=>{
@@ -598,7 +598,7 @@ function toggleCar(){
 function updateHUD(){
  $('cash').textContent=String.fromCharCode(36)+cash.toLocaleString();
  $('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted);
- $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';$('vehicleCondition').textContent=activeCar?activeCar.typeName+' · '+Math.round(activeCar.condition)+'%':'-';
+ $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';$('vehicleCondition').textContent=activeCar?activeCar.typeName+' · '+Math.round(activeCar.condition)+'%':'-';$('propertyStatus').textContent='아파트 '+(ownsApartment?'소유':'미소유')+' · 사무실 '+(ownsOffice?'소유':'미소유');
 }
 function toggleShop(){
  if(inShop){
@@ -620,11 +620,27 @@ function toggleShop(){
 function buyShopItem(item=1){
  if(!inShop){talkToNearbyPedestrian();return}
  if(activeBusiness==='apartment'){
+  if(!ownsApartment){
+   const lobby=new THREE.Vector3(330,0,306);
+   if(player.position.distanceTo(lobby)>4.2){toast('현관 안내 데스크로 이동하세요.');return}
+   if(cash<1200){toast('아파트 구매 비용 $1,200이 부족합니다.');return}
+   cash-=1200;ownsApartment=true;updateHUD();toast('아파트 소유권을 취득했습니다.');return;
+  }
   const bedPosition=new THREE.Vector3(326,0,297);
   if(player.position.distanceTo(bedPosition)>4.2){toast('침대 옆으로 이동해 휴식하세요.');return}
   health=Math.min(100,health+60);stamina=100;wanted=Math.max(0,wanted-1);updateHUD();toast('휴식 완료 · 체력과 스태미나 회복');return;
  }
- if(activeBusiness==='office'){toast('사무실 업무 공간을 둘러보실 수 있습니다.');return}
+ if(activeBusiness==='office'){
+  const contractDesk=new THREE.Vector3(330,0,336);
+  if(!ownsOffice){
+   if(player.position.distanceTo(contractDesk)>4.2){toast('입구의 계약 데스크로 이동하세요.');return}
+   if(cash<1500){toast('사무실 계약 비용 $1,500이 부족합니다.');return}
+   cash-=1500;ownsOffice=true;officeIncomeTimer=0;updateHUD();toast('사무실 운영 계약 완료 · 120초마다 $250 수익');return;
+  }
+  const workDesk=new THREE.Vector3(330,0,327);
+  if(player.position.distanceTo(workDesk)>4.5){toast('업무 책상으로 이동하세요.');return}
+  cash+=100;updateHUD();toast('업무 완료 · $100 수익');return;
+ }
  if(activeBusiness==='cafe'){
   const cafeCounter=new THREE.Vector3(300,0,324);
   if(player.position.distanceTo(cafeCounter)>4.2){toast('카운터 앞으로 이동하세요.');return}
@@ -662,12 +678,262 @@ $('musicToggle').addEventListener('click',()=>radioEnabled?radioStop():radioPlay
 $('musicTrack').addEventListener('change',()=>{if(radioEnabled)radioPlay()});
 $('musicVolume').addEventListener('input',e=>{if(radioMaster&&radioCtx)radioMaster.gain.setTargetAtTime(Number(e.target.value)/100*.22,radioCtx.currentTime,.04)});
 
+function saveGame(){const data={cash,health,armor,stamina,engineLevel,ownsApartment,ownsOffice,wanted,missionDone,player:{x:player.position.x,y:player.position.y,z:player.position.z}};try{localStorage.setItem('gta6-save-v1',JSON.stringify(data));toast('게임 진행 상황을 저장했습니다.')}catch(e){toast('저장 공간에 접근할 수 없습니다.')}}
+function loadGame(){try{const raw=localStorage.getItem('gta6-save-v1');if(!raw){toast('저장된 게임이 없습니다.');return}const d=JSON.parse(raw);cash=Math.max(0,Number(d.cash)||0);health=clamp(Number(d.health)||100,0,100);armor=clamp(Number(d.armor)||0,0,100);stamina=clamp(Number(d.stamina)||100,0,100);engineLevel=clamp(Number(d.engineLevel)||1,1,3);ownsApartment=!!d.ownsApartment;ownsOffice=!!d.ownsOffice;wanted=clamp(Number(d.wanted)||0,0,5);missionDone=!!d.missionDone;if(d.player&&Number.isFinite(d.player.x)&&Number.isFinite(d.player.z))player.position.set(d.player.x,0,d.player.z);updateHUD();toast('저장된 진행 상황을 불러왔습니다.')}catch(e){toast('저장 데이터가 손상되어 불러오지 못했습니다.')}}
+$('saveGame').addEventListener('click',saveGame);$('loadGame').addEventListener('click',loadGame);
 function start(){started=true;$('center').style.display='none';radioPlay();renderer.domElement.requestPointerLock();toast('첫 임무 마커를 찾아가세요.')}
 $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
 function update(dt){
- updatePedestrians(dt);
+ updatePedestrians(dt);if(ownsOffice){officeIncomeTimer+=dt;if(officeIncomeTimer>=120){const payments=Math.floor(officeIncomeTimer/120);officeIncomeTimer-=payments*120;cash+=payments*250;updateHUD();toast('사무실 운영 수익 +
+ arrestCooldown=Math.max(0,arrestCooldown-dt);
+ attackCooldown=Math.max(0,attackCooldown-dt);
+ marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);cafeMarker.rotation.z+=dt*.65;cafeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);apartmentMarker.rotation.z+=dt*.65;officeMarker.rotation.z+=dt*.65;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ if(!activeCar&&!inShop){
+  const sprinting=!!keys.ShiftLeft||!!keys.ShiftRight;
+  const previousStamina=Math.floor(stamina/5);
+  if(sprinting&&stamina>0)stamina=Math.max(0,stamina-24*dt);else stamina=Math.min(100,stamina+15*dt);
+  if(Math.floor(stamina/5)!==previousStamina)updateHUD();
+ }
+ if(activeCar){
+  const c=activeCar,throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0),handbrake=!!keys.Space,previous=c.mesh.position.clone();
+  // Longitudinal drivetrain: opposite input brakes first, then engages reverse.
+  if(throttle!==0){
+   if(c.speed!==0&&Math.sign(throttle)!==Math.sign(c.speed)){
+    c.speed=THREE.MathUtils.damp(c.speed,0,handbrake?15:8,dt);
+    if(Math.abs(c.speed)<.65)c.speed=0;
+   }else c.speed+=throttle*(throttle<0?c.accel*.74:c.accel)*dt;
+  }else c.speed=THREE.MathUtils.damp(c.speed,0,handbrake?8:1.05,dt);
+  if(handbrake)c.speed=THREE.MathUtils.damp(c.speed,0,5.5,dt);
+  c.maxSpeed=(vehicleSpecs[c.type].maxSpeed+(engineLevel-1)*5)*(.48+.52*c.condition/100);c.speed=clamp(c.speed,-12,c.maxSpeed);
+  const speedFactor=clamp(Math.abs(c.speed)/8,0,1);
+  const steeringLimit=THREE.MathUtils.lerp(.52,.25,speedFactor);
+  c.steer=THREE.MathUtils.damp(c.steer,steer*steeringLimit,handbrake?10:6.5,dt);
+  if(Math.abs(c.speed)>.35)c.angle+=c.steer*dt*(.45+speedFactor*1.55)*c.turnRate*Math.sign(c.speed);
+  // Lateral tire slip builds during hard turns and is reduced by normal tire grip.
+  const slipTarget=c.steer*c.speed*(handbrake?.62:.16);
+  c.lateralSpeed=THREE.MathUtils.damp(c.lateralSpeed,slipTarget,handbrake?1.8:7.5,dt);
+  const forwardX=Math.sin(c.angle),forwardZ=Math.cos(c.angle),sideX=Math.cos(c.angle),sideZ=-Math.sin(c.angle);
+  c.mesh.position.x+=(forwardX*c.speed+sideX*c.lateralSpeed)*dt;
+  c.mesh.position.z+=(forwardZ*c.speed+sideZ*c.lateralSpeed)*dt;
+  c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);
+  resolveBuildingCollision(c.mesh,1.45);
+  let impact=Math.hypot(c.mesh.position.x-previous.x,c.mesh.position.z-previous.z)<Math.abs(c.speed)*dt*.35;
+  for(const other of cars){
+   if(other===c)continue;
+   const dx=c.mesh.position.x-other.mesh.position.x,dz=c.mesh.position.z-other.mesh.position.z;
+   if(Math.hypot(dx,dz)<2.65){c.mesh.position.copy(previous);impact=true;break}
+  }
+  if(impact){const vehicleDamage=Math.min(38,Math.max(4,Math.abs(c.speed)*.72));c.condition=Math.max(0,c.condition-vehicleDamage);updateHUD();if(c.condition<25)toast('차량 심각한 손상 · 정비가 필요합니다.');if(Math.abs(c.speed)>12){const damage=Math.min(22,Math.abs(c.speed)*.32);const absorbed=Math.min(armor,damage);armor-=absorbed;health=Math.max(0,health-(damage-absorbed));updateHUD();if(health<=0){cash=Math.max(0,cash-100);health=100;armor=0;player.position.set(0,0,0);c.mesh.position.set(0,0,0);c.speed=0;toast('큰 사고로 병원 이송 · 치료비 $100');}else toast('충돌 피해 · 체력/방탄 상태를 확인하세요.')}c.speed*=-.12;c.lateralSpeed*=.15;toast('충돌 · 속도가 감소했습니다.')}
+  c.mesh.rotation.y=c.angle;
+  for(const wheel of c.wheelPivots){
+   if(wheel.front)wheel.pivot.rotation.y=c.steer;
+   wheel.pivot.children[0].rotation.x+=c.speed*dt/.38;
+  }
+  player.position.copy(c.mesh.position);verticalVelocity=0;
+  $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
+ }else{
+  const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){const baseX=activeBusiness==='store'||activeBusiness==='cafe'?300:330,baseZ=activeBusiness==='cafe'||activeBusiness==='office'?330:300;player.position.x=clamp(player.position.x,baseX-7.8,baseX+7.8);player.position.z=clamp(player.position.z,baseZ-7.8,baseZ+7.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+ }
+ // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
+ for(const c of trafficCars){
+  if(c.occupied)continue;
+  const dir=c.trafficDirection;
+  let gap=Infinity;
+  for(const other of trafficCars){
+   if(other===c||other.occupied||other.trafficLane!==c.trafficLane)continue;
+   const distance=(other.mesh.position.x-c.mesh.position.x)*dir;
+   if(distance>0)gap=Math.min(gap,distance);
+  }
+  // Detect parked/slow vehicles and pedestrians ahead in the same lane.
+  for(const other of cars){if(other===c||other===activeCar||other.occupied)continue;const lateral=Math.abs(other.mesh.position.z-c.trafficLane);if(lateral>2.25)continue;const ahead=(other.mesh.position.x-c.mesh.position.x)*dir;if(ahead>0&&ahead<22)gap=Math.min(gap,ahead)}
+  for(const npc of pedestrians){const lateral=Math.abs(npc.group.position.z-c.trafficLane);const ahead=(npc.group.position.x-c.mesh.position.x)*dir;if(lateral<3.2&&ahead>0&&ahead<12)gap=Math.min(gap,ahead*.8)}
+  const targetSpeed=gap<13?Math.max(0,c.trafficCruise*(gap-3)/10):c.trafficCruise;
+  const currentSpeed=Math.abs(c.speed);
+  const nextSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,gap<13?5:1.8,dt);
+  c.speed=dir*nextSpeed;
+  const heading=Math.atan2(dir,0); // align nose with travel direction
+   c.mesh.rotation.y=heading;
+   c.mesh.position.x+=Math.sin(heading)*c.speed*dt;
+   c.mesh.position.z=THREE.MathUtils.damp(c.mesh.position.z,c.trafficLane,5,dt);
+  if((dir===1&&c.mesh.position.x>226)||(dir===-1&&c.mesh.position.x< -226)){
+   const spawnX=dir===1?-226:226;
+   let clear=true;
+   for(const other of trafficCars){
+    if(other!==c&&other.trafficLane===c.trafficLane&&Math.abs(other.mesh.position.x-spawnX)<24){clear=false;break}
+   }
+   if(clear)c.mesh.position.x=spawnX;
+   else c.mesh.position.x=dir===1?225:-225;
+  }
+ }
+ // Police pursuit: units predict the player's short-term position and coordinate approach.
+ for(let i=0;i<cops.length;i++){
+  const p=cops[i];if(!p)continue;
+  if(i>=wanted){p.mesh.visible=false;continue}
+  p.mesh.visible=true;p.sirenPhase=(p.sirenPhase||0)+dt*10;
+  if(p.sirenLights){p.sirenLights[0].visible=Math.sin(p.sirenPhase)>0;p.sirenLights[1].visible=!p.sirenLights[0].visible}
+  const target=activeCar?activeCar.mesh.position:player.position;
+  const lead=activeCar?clamp((activeCar.speed||0)*.22,-7,7):0;
+  const tx=target.x+Math.sin(activeCar?activeCar.angle:player.rotation.y)*lead;
+  const tz=target.z+Math.cos(activeCar?activeCar.angle:player.rotation.y)*lead;
+  const dx=tx-p.mesh.position.x,dz=tz-p.mesh.position.z,d=Math.hypot(dx,dz)||1;
+  const desired=Math.atan2(dx,dz),turn=THREE.MathUtils.euclideanModulo(desired-p.angle+Math.PI,Math.PI*2)-Math.PI;
+  p.angle+=clamp(turn,-2.6*dt,2.6*dt);
+  const cruise=clamp(10+wanted*2.6,10,24);
+  p.speed=THREE.MathUtils.damp(p.speed,cruise,3.2,dt);
+  const nextX=p.mesh.position.x+Math.sin(p.angle)*p.speed*dt,nextZ=p.mesh.position.z+Math.cos(p.angle)*p.speed*dt;
+  p.mesh.position.x=clamp(nextX,-225,225);p.mesh.position.z=clamp(nextZ,-225,225);
+  resolveBuildingCollision(p.mesh,1.45);p.mesh.rotation.y=p.angle;
+  if(d<4.2&&arrestCooldown<=0){
+   cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;
+   p.mesh.position.set(target.x+28+ i*3,0,target.z+28+i*2);p.speed=0;
+   toast('경찰에 체포되었습니다. 벌금 $25');updateHUD();
+  }
+ }
+ const target=activeCar?activeCar.mesh.position:player.position;
+ const camDist=inShop?7:(activeCar?12:9),cameraYaw=activeCar?activeCar.angle+vehicleCameraOffset:yaw;const camTarget=new THREE.Vector3(target.x+Math.sin(cameraYaw)*camDist*Math.cos(pitch),target.y+(inShop?3.2:(activeCar?5:4))+Math.sin(pitch)*camDist,target.z+Math.cos(cameraYaw)*camDist*Math.cos(pitch));
+ camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
+ if(!missionDone){
+  const stage=missionStages[missionIndex],distance=player.position.distanceTo(marker.position);
+  missionHintCooldown=Math.max(0,missionHintCooldown-dt);
+  let requirementMet=false;
+  if(stage.type==='meet')requirementMet=!activeCar;
+  else if(stage.type==='vehicle')requirementMet=!!activeCar;
+  else if(stage.type==='speed')requirementMet=!!activeCar&&Math.abs(activeCar.speed)>=12;
+  else if(stage.type==='escape')requirementMet=!activeCar&&wanted===0;
+  if(distance<7&&requirementMet){
+   const completed=stage;cash+=completed.reward;wanted=0;updateHUD();
+   if(missionIndex<missionStages.length-1){
+    missionIndex++;
+    const next=missionStages[missionIndex];marker.position.set(next.x,0,next.z);
+    $('mission').querySelector('h3').textContent='임무 '+(missionIndex+1)+' / '+missionStages.length+' · '+next.name;
+    $('missionText').textContent=next.objective+' '+next.description+' 보상 '+next.reward.toLocaleString()+'달러.';
+    toast(completed.name+' 완료 · '+completed.reward.toLocaleString()+'달러 획득');
+   }else{
+    missionDone=true;marker.visible=false;
+    $('mission').querySelector('h3').textContent='모든 계약 완료';
+    $('missionText').textContent='연속 임무 4개를 모두 완료했습니다. 총 보상 6,250달러를 획득했습니다. 이제 자유롭게 도시를 탐험하세요.';
+    toast('최종 임무 완료 · 총 보상 6,250달러');
+   }
+  }else if(distance<7&&!requirementMet&&missionHintCooldown<=0){
+   toast(stage.objective);missionHintCooldown=3;
+  }
+  if(!missionDone&&distance>=7){
+   $('missionText').textContent=stage.objective+' 목적지까지 '+Math.round(distance)+'m. '+stage.description;
+  }
+ }
+ animateCharacter(dt);
+}
+function drawMap(){
+ const canvas=$('map'),ctx=canvas.getContext('2d'),size=256,center=size/2,scale=.43;
+ ctx.clearRect(0,0,size,size);
+ ctx.fillStyle='#243b35';ctx.fillRect(0,0,size,size);
+ // Draw the world in north-up coordinates, centered on the player.
+ ctx.save();ctx.translate(center-player.position.x*scale,center+player.position.z*scale);ctx.scale(scale,-scale);
+ // Sea, sand and coastal edge on the western side of the city.
+ ctx.fillStyle='#15556d';ctx.fillRect(-260,-260,89,520);
+ ctx.fillStyle='#c5ad7d';ctx.fillRect(-171,-260,12,520);
+ ctx.strokeStyle='#6bb8c3';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-159,-260);ctx.lineTo(-159,260);ctx.stroke();
+ // City block pads and pedestrian sidewalks.
+ ctx.fillStyle='#8d9690';
+ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
+  if(Math.abs(gx)===2&&Math.abs(gz)===2)continue;
+  ctx.fillRect(gx*64+8,gz*64+8,48,48);
+ }
+ // Main roads and intersections.
+ ctx.fillStyle='#343e47';
+ for(let i=-2;i<=2;i++){ctx.fillRect(i*64-7,-235,14,470);ctx.fillRect(-235,i*64-7,470,14)}
+ ctx.fillStyle='#d6c78d';
+ for(let i=-2;i<=2;i++){
+  for(let j=-3;j<=3;j++){
+   if(j*10<-225||j*10>225)continue;
+   ctx.fillRect(i*64-0.7,j*10-2.2,1.4,4.4);
+   ctx.fillRect(j*10-2.2,i*64-0.7,4.4,1.4);
+  }
+ }
+ // Building footprints, drawn from the same collision bounds as the 3D city.
+ ctx.fillStyle='#65727a';ctx.strokeStyle='#c5c9bd';ctx.lineWidth=1.1;
+ for(const b of buildingBounds){const w=b.maxX-b.minX,d=b.maxZ-b.minZ;ctx.fillRect(b.minX,b.minZ,w,d);ctx.strokeRect(b.minX,b.minZ,w,d)}
+ // A few parks and planted courtyards to make blocks easier to distinguish.
+ ctx.fillStyle='#477b58';
+ for(const [x,z] of [[-96,-96],[32,-96],[160,-32],[-96,96],[160,160]]){ctx.fillRect(x-3,z-3,6,6)}
+ // Convenience store marker.
+ ctx.fillStyle='#68e5d0';ctx.strokeStyle='#d5fff5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(20,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f0bd78';ctx.strokeStyle='#fff0d5';ctx.beginPath();ctx.arc(-44,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#8bc6ff';ctx.beginPath();ctx.arc(84,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#9bd6df';ctx.beginPath();ctx.arc(-104,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+ // Mission marker.
+ if(!missionDone){ctx.fillStyle='#ffd45e';ctx.strokeStyle='#fff0b4';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(marker.position.x,marker.position.z,4.2,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ ctx.restore();
+ // Player arrow points in the same forward direction as the character/vehicle.
+ const heading=activeCar?activeCar.angle:player.rotation.y;
+ ctx.save();ctx.translate(center,center);ctx.rotate(heading);
+ ctx.fillStyle='#ffe16a';ctx.strokeStyle='#fff8d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ // Cardinal indicator and map scale.
+ ctx.fillStyle='#eaf4f4';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('N',center,13);
+ ctx.fillStyle='#d8e4e5';ctx.fillRect(196,237,30,2);ctx.font='8px sans-serif';ctx.textAlign='right';ctx.fillText('70 m',228,233);
+}
+// Dynamic weather: clear, overcast and rain rotate on a four-minute local cycle.
+const rainCount=lowPower?260:620;
+const rainPositions=new Float32Array(rainCount*3);
+const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rainMaterial=new THREE.PointsMaterial({color:0xa8c9dc,size:lowPower?.075:.095,transparent:true,opacity:0,depthWrite:false});
+const rainField=new THREE.Points(rainGeometry,rainMaterial);rainField.frustumCulled=false;scene.add(rainField);
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*34;rainPositions[i*3+2]=(Math.random()-.5)*90}
+rainGeometry.attributes.position.needsUpdate=true;
+let weatherElapsed=0,weatherState=0;
+const dryAsphaltColor=asphalt.color.clone(),wetAsphaltColor=new THREE.Color(0x18232d);
+function updateWeather(dt){
+ weatherElapsed=(weatherElapsed+dt)%240;
+ const next=weatherElapsed>=105&&weatherElapsed<165?2:(weatherElapsed>=75&&weatherElapsed<105||weatherElapsed>=165&&weatherElapsed<190?1:0);
+ if(next!==weatherState){
+  weatherState=next;
+  $('weatherLabel').textContent=next===2?'비':next===1?'흐림':'맑음';
+  if(next!==0||weatherElapsed>1)toast(next===2?'날씨 변화 · 비가 내립니다.':next===1?'날씨 변화 · 구름이 많아졌습니다.':'날씨 변화 · 하늘이 개었습니다.');
+ }
+ const rainTarget=weatherState===2? .68:0;
+ rainMaterial.opacity=THREE.MathUtils.damp(rainMaterial.opacity,rainTarget,2.4,dt);
+ const solarNow=Math.sin((worldClock-.25)*Math.PI*2),daylightNow=THREE.MathUtils.smoothstep(solarNow,-.16,.22);
+ sun.intensity=(.12+daylightNow*2.45)*(weatherState===2?.58:weatherState===1?.8:1);
+ asphalt.roughness=THREE.MathUtils.damp(asphalt.roughness,weatherState===2?.28:.85,1.1,dt);
+ asphalt.color.lerp(weatherState===2?wetAsphaltColor:dryAsphaltColor,Math.min(1,dt*1.2));
+ const attr=rainGeometry.attributes.position;
+ if(weatherState===2||rainMaterial.opacity>.02){
+  for(let i=0;i<rainCount;i++){
+   const k=i*3;rainPositions[k]+=dt*1.4;rainPositions[k+1]-=dt*27;rainPositions[k+2]+=dt*3;
+   if(rainPositions[k+1]<0){rainPositions[k]=(Math.random()-.5)*90;rainPositions[k+1]=22+Math.random()*14;rainPositions[k+2]=(Math.random()-.5)*90}
+  }
+  rainField.position.set(player.position.x,0,player.position.z);attr.needsUpdate=true;
+ }else rainField.position.set(0,-1000,0);
+}
+// Dynamic 6-minute day/night cycle: lighting, sky, fog and city windows stay in sync.
+let worldClock=16/24;
+const daySky=new THREE.Color(0x91a9b7),nightSky=new THREE.Color(0x081321),sunsetSky=new THREE.Color(0xd17c61);
+const dayFog=new THREE.Color(0x91a9b7),nightFog=new THREE.Color(0x101b2a),sunsetFog=new THREE.Color(0x765b62);
+function updateWorldLighting(dt){
+ worldClock=(worldClock+dt/360)%1;
+ const hour=worldClock*24,solar=Math.sin((worldClock-.25)*Math.PI*2),daylight=THREE.MathUtils.smoothstep(solar,-.16,.22);
+ const dusk=Math.max(0,1-Math.min(1,Math.abs(hour-18)/2.8))*Math.max(0,1-daylight);
+ const sky=new THREE.Color().copy(nightSky).lerp(daySky,daylight).lerp(sunsetSky,dusk*.72);
+ const fogColor=new THREE.Color().copy(nightFog).lerp(dayFog,daylight).lerp(sunsetFog,dusk*.55);
+ scene.background.copy(sky);scene.fog.color.copy(fogColor);
+ hemi.intensity=.42+daylight*1.75;sun.intensity=.12+daylight*2.45;
+ sun.color.setRGB(1,.72+daylight*.18,.52+daylight*.42);
+ const angle=(worldClock-.25)*Math.PI*2;sun.position.set(Math.cos(angle)*95,Math.max(4,solar*115),Math.sin(angle)*70);
+ renderer.toneMappingExposure=.82+daylight*.36;
+ windowGlass.emissiveIntensity=(1-daylight)*.95;
+ lampGlow.emissiveIntensity=(1-daylight)*1.65;
+ const h=Math.floor(hour),m=Math.floor((hour-h)*60);
+ $('worldTime').textContent=(h<12?'오전 ':'오후 ')+((h%12)||12)+':'+String(m).padStart(2,'0');
+}
+let mapAccumulator=0;
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;updateWorldLighting(dt);updateWeather(dt);if(started)update(dt);mapAccumulator+=dt;if(mapAccumulator>=.12){drawMap();mapAccumulator=0}renderer.render(scene,camera)}
+frame();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?.85:1.2))});
+updateHUD();
+</script>
+</body></html>+(payments*250));}}
  arrestCooldown=Math.max(0,arrestCooldown-dt);
  attackCooldown=Math.max(0,attackCooldown-dt);
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);cafeMarker.rotation.z+=dt*.65;cafeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);apartmentMarker.rotation.z+=dt*.65;officeMarker.rotation.z+=dt*.65;
