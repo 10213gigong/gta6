@@ -37,7 +37,7 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 </style>
 </head>
 <body>
-<div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div><div class="stat">체력<b id="health">100</b></div><div class="stat">방탄<b id="armor">0</b></div><div class="stat">체력(달리기)<b id="stamina">100</b></div><div class="stat">엔진<b id="engine">1단계</b></div><div class="stat">도시 시각<b id="worldTime">오후 4:00</b></div></div></div></div>
+<div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div><div class="stat">체력<b id="health">100</b></div><div class="stat">방탄<b id="armor">0</b></div><div class="stat">체력(달리기)<b id="stamina">100</b></div><div class="stat">엔진<b id="engine">1단계</b></div><div class="stat">도시 시각<b id="worldTime">오후 4:00</b></div><div class="stat">날씨<b id="weatherLabel">맑음</b></div></div></div></div>
 <canvas id="map" width="256" height="256"></canvas><div id="cross"></div><div id="music"><strong>CITY RADIO</strong><select id="musicTrack" aria-label="배경음악 선택"><option value="coast">해안 드라이브</option><option value="night">야간 시티</option><option value="chase">추격전</option><option value="explore">도시 탐험</option></select><div class="musicrow"><button id="musicToggle" type="button">음악 켜기</button></div><div class="musicrow"><label for="musicVolume">음량</label><input id="musicVolume" type="range" min="0" max="100" value="28"></div><small id="musicStatus">게임 시작 후 재생됩니다</small></div>
 <div id="mission" class="panel"><h3>임무 1 / 4 · FIRST CONTACT</h3><p id="missionText">도보로 연락책에게 접근하세요. 지도에 표시된 노란 마커를 확인하세요.</p></div>
 <div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민 대화 / 상점 구매<br><span class="key">R</span> 근접 공격<br><span class="key">G</span> 상점 입장·퇴장<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
@@ -157,6 +157,22 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
  }
 }
  
+// District landmark: a public waterfront plaza with a fountain, palms and a lit civic sign.
+{
+ const plaza=new THREE.Group();plaza.position.set(96,0,32);scene.add(plaza);
+ const stone=mat(0xb7b6a8,.92),darkStone=mat(0x596b70,.8),fountainWater=new THREE.MeshStandardMaterial({color:0x4aa6b7,roughness:.18,metalness:.22,transparent:true,opacity:.88});
+ const disk=new THREE.Mesh(new THREE.CylinderGeometry(12,12,.22,40),stone);disk.position.y=.11;disk.receiveShadow=true;plaza.add(disk);
+ const basin=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.5,.72,32),darkStone);basin.position.y=.48;plaza.add(basin);
+ const pool=new THREE.Mesh(new THREE.CylinderGeometry(3.85,3.85,.12,32),fountainWater);pool.position.y=.88;plaza.add(pool);
+ const column=new THREE.Mesh(new THREE.CylinderGeometry(.38,.62,3.1,12),stone);column.position.y=2.25;column.castShadow=true;plaza.add(column);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(.72,14,10),mat(0xd5b46b,.35,.5));crown.position.y=4;plaza.add(crown);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,px=Math.cos(a)*9,pz=Math.sin(a)*9;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,3.1,7),mat(0x73543b));trunk.position.set(px,1.55,pz);plaza.add(trunk);
+  const crownPalm=new THREE.Mesh(new THREE.SphereGeometry(1.25,8,6),mat(0x39775a));crownPalm.scale.set(1.15,.42,1.15);crownPalm.position.set(px,3.35,pz);plaza.add(crownPalm);
+ }
+ const sign=box(plaza,0,1.1,-11.6,7.5,1.65,.24,mat(0x173b43,.55,.25));
+ const letters=box(plaza,0,2.15,-11.43,4.9,.12,.06,mat(0xe2c77b,.4,.2));
+}
 // Street-level details: trees, planters, benches and pedestrian lighting.
 const streetMetal=mat(0x34424a,.65,.45),woodMat=mat(0x8a6848),treeBark=mat(0x624a35),leafMats=[mat(0x356b4d),mat(0x477d57),mat(0x5b8752)];
 function addStreetTree(x,z,variant=0){
@@ -773,6 +789,38 @@ function drawMap(){
  ctx.fillStyle='#eaf4f4';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('N',center,13);
  ctx.fillStyle='#d8e4e5';ctx.fillRect(196,237,30,2);ctx.font='8px sans-serif';ctx.textAlign='right';ctx.fillText('70 m',228,233);
 }
+// Dynamic weather: clear, overcast and rain rotate on a four-minute local cycle.
+const rainCount=lowPower?260:620;
+const rainPositions=new Float32Array(rainCount*3);
+const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rainMaterial=new THREE.PointsMaterial({color:0xa8c9dc,size:lowPower?.075:.095,transparent:true,opacity:0,depthWrite:false});
+const rainField=new THREE.Points(rainGeometry,rainMaterial);rainField.frustumCulled=false;scene.add(rainField);
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*34;rainPositions[i*3+2]=(Math.random()-.5)*90}
+rainGeometry.attributes.position.needsUpdate=true;
+let weatherElapsed=0,weatherState=-1;
+function updateWeather(dt){
+ weatherElapsed=(weatherElapsed+dt)%240;
+ const next=weatherElapsed>=105&&weatherElapsed<165?2:(weatherElapsed>=75&&weatherElapsed<105||weatherElapsed>=165&&weatherElapsed<190?1:0);
+ if(next!==weatherState){
+  weatherState=next;
+  $('weatherLabel').textContent=next===2?'비':next===1?'흐림':'맑음';
+  toast(next===2?'날씨 변화 · 비가 내립니다.':next===1?'날씨 변화 · 구름이 많아졌습니다.':'날씨 변화 · 하늘이 개었습니다.');
+ }
+ const rainTarget=weatherState===2? .68:0;
+ rainMaterial.opacity=THREE.MathUtils.damp(rainMaterial.opacity,rainTarget,2.4,dt);
+ const cloud=weatherState===1?.72:weatherState===2?.48:0;
+ hemi.intensity=THREE.MathUtils.damp(hemi.intensity,(.42+1.75)* (1-cloud*.42),1.2,dt);
+ asphalt.roughness=THREE.MathUtils.damp(asphalt.roughness,weatherState===2?.28:.92,1.1,dt);
+ asphalt.color.lerp(new THREE.Color(weatherState===2?0x18232d:0x29323a),Math.min(1,dt*1.2));
+ const attr=rainGeometry.attributes.position;
+ if(weatherState===2||rainMaterial.opacity>.02){
+  for(let i=0;i<rainCount;i++){
+   const k=i*3;rainPositions[k]+=dt*1.4;rainPositions[k+1]-=dt*27;rainPositions[k+2]+=dt*3;
+   if(rainPositions[k+1]<0){rainPositions[k]=player.position.x+(Math.random()-.5)*90;rainPositions[k+1]=22+Math.random()*14;rainPositions[k+2]=player.position.z+(Math.random()-.5)*90}
+  }
+  rainField.position.set(0,0,0);attr.needsUpdate=true;
+ }else rainField.position.set(0,-1000,0);
+}
 // Dynamic 6-minute day/night cycle: lighting, sky, fog and city windows stay in sync.
 let worldClock=16/24;
 const daySky=new THREE.Color(0x91a9b7),nightSky=new THREE.Color(0x081321),sunsetSky=new THREE.Color(0xd17c61);
@@ -794,7 +842,7 @@ function updateWorldLighting(dt){
  $('worldTime').textContent=(h<12?'오전 ':'오후 ')+((h%12)||12)+':'+String(m).padStart(2,'0');
 }
 let mapAccumulator=0;
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;updateWorldLighting(dt);if(started)update(dt);mapAccumulator+=dt;if(mapAccumulator>=.12){drawMap();mapAccumulator=0}renderer.render(scene,camera)}
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;updateWorldLighting(dt);updateWeather(dt);if(started)update(dt);mapAccumulator+=dt;if(mapAccumulator>=.12){drawMap();mapAccumulator=0}renderer.render(scene,camera)}
 frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?.85:1.2))});
 updateHUD();
