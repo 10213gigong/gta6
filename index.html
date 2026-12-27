@@ -250,6 +250,17 @@ const cafeFront=new THREE.Group();scene.add(cafeFront);cafeFront.position.set(-4
 box(cafeFront,0,0,0,9,4.4,.5,mat(0x493c36));box(cafeFront,0,3.35,-.3,9,.8,.18,mat(0x302b35));box(cafeFront,0,3.35,-.18,8.3,.48,.06,mat(0xd7a66b));
 box(cafeFront,-2.7,.2,-.32,2.3,2.7,.1,glass);box(cafeFront,2.7,.2,-.32,2.3,2.7,.1,glass);box(cafeFront,0,.05,-.35,1.5,2.9,.14,mat(0x76513b));
 const cafeMarker=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,8,28),mat(0xf0bd78,.3,.2));cafeMarker.rotation.x=Math.PI/2;cafeMarker.position.set(-44,.16,7.2);scene.add(cafeMarker);
+// New enterable apartment and office exteriors.
+const apartmentFront=new THREE.Group();scene.add(apartmentFront);apartmentFront.position.set(84,0,9);
+box(apartmentFront,0,0,0,12,8,.65,mat(0x59616b));box(apartmentFront,0,4.2,-.38,12,.55,.18,mat(0xd1b47d));
+for(let floor=0;floor<2;floor++)for(let col=-2;col<=2;col++)box(apartmentFront,col*2.05,1.1+floor*3.2,-.4,1.25,1.65,.12,glass);
+box(apartmentFront,0,.05,-.48,1.8,3.1,.18,mat(0x624c3e));
+const apartmentMarker=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,8,28),mat(0x8bc6ff,.3,.2));apartmentMarker.rotation.x=Math.PI/2;apartmentMarker.position.set(84,.16,7.2);scene.add(apartmentMarker);
+const officeFront=new THREE.Group();scene.add(officeFront);officeFront.position.set(-104,0,9);
+box(officeFront,0,0,0,14,9,.7,mat(0x344653));box(officeFront,0,4.45,-.42,14,.45,.16,mat(0x9cc6d1));
+for(let floor=0;floor<3;floor++)for(let col=-2;col<=2;col++)box(officeFront,col*2.25,1+floor*2.35,-.46,1.65,1.45,.12,glass);
+box(officeFront,0,.05,-.55,2,3.1,.18,mat(0x253b4a));
+const officeMarker=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,8,28),mat(0x9bd6df,.3,.2));officeMarker.rotation.x=Math.PI/2;officeMarker.position.set(-104,.16,7.2);scene.add(officeMarker);
 const shopInterior=new THREE.Group();scene.add(shopInterior);shopInterior.position.set(300,0,300);shopInterior.visible=false;
 const cafeInterior=new THREE.Group();scene.add(cafeInterior);cafeInterior.position.set(300,0,330);cafeInterior.visible=false;
 const cafeFloor=mat(0x786b5d),cafeWall=mat(0xd9c5a7),cafeWood=mat(0x76513b),cafeSeat=mat(0x536b69);
@@ -257,6 +268,17 @@ box(cafeInterior,0,-.25,0,18,.5,16,cafeFloor);box(cafeInterior,0,0,-8,18,5,.35,c
 for(const [x,z] of [[-4,-3],[3,-3],[-4,3],[3,3]]){box(cafeInterior,x,0,z,2.3,.18,1.7,cafeWood);for(const sx of [-.8,.8])box(cafeInterior,x+sx,0,z+1.35,.55,1.05,.55,cafeSeat)}
 box(cafeInterior,0,0,-6,6,1.1,1.1,cafeWood);for(let i=0;i<5;i++)box(cafeInterior,-2+i,1,-6,.55,.35,.45,productMats[i%productMats.length]);
 const cafeLamp=new THREE.PointLight(0xffd8a3,32,24);cafeLamp.position.set(0,4.2,0);cafeInterior.add(cafeLamp);
+const apartmentInterior=new THREE.Group();scene.add(apartmentInterior);apartmentInterior.position.set(330,0,300);apartmentInterior.visible=false;
+const homeFloor=mat(0x887c70),homeWall=mat(0xe0d6c7),homeWood=mat(0x76513b);
+box(apartmentInterior,0,-.25,0,18,.5,16,homeFloor);box(apartmentInterior,0,0,-8,18,5,.35,homeWall);box(apartmentInterior,-9,0,0,.35,5,16,homeWall);box(apartmentInterior,9,0,0,.35,5,16,homeWall);box(apartmentInterior,0,0,8,18,5,.35,homeWall);box(apartmentInterior,0,4.9,0,18,.25,16,mat(0x45434a));
+box(apartmentInterior,-4,.45,-3,5,.6,3,homeWood);box(apartmentInterior,-4,.9,-3,4.5,.3,2.7,mat(0xd8dce0));box(apartmentInterior,-4,1.1,-3,4.2,.18,2.4,mat(0xb7c9d5));
+box(apartmentInterior,4,.5,-4,3,.9,1.1,homeWood);box(apartmentInterior,4,1.05,-4,.8,.2,.5,mat(0x343b42));box(apartmentInterior,3,0,3,4,.18,2.5,homeWood);
+const homeLamp=new THREE.PointLight(0xffdcb0,28,24);homeLamp.position.set(0,4.2,0);apartmentInterior.add(homeLamp);
+const officeInterior=new THREE.Group();scene.add(officeInterior);officeInterior.position.set(330,0,330);officeInterior.visible=false;
+const officeFloor=mat(0x626d76),officeWall=mat(0xd5dde0),officeDesk=mat(0x4b5964);
+box(officeInterior,0,-.25,0,18,.5,16,officeFloor);box(officeInterior,0,0,-8,18,5,.35,officeWall);box(officeInterior,-9,0,0,.35,5,16,officeWall);box(officeInterior,9,0,0,.35,5,16,officeWall);box(officeInterior,0,0,8,18,5,.35,officeWall);box(officeInterior,0,4.9,0,18,.25,16,mat(0x343c45));
+for(const [x,z] of [[-5,-3],[0,-3],[5,-3],[-5,3],[0,3],[5,3]]){box(officeInterior,x,.55,z,3,.16,1.5,officeDesk);box(officeInterior,x,.95,z-.35,.8,.65,.08,mat(0x273640));box(officeInterior,x,0,z+1,.55,1,.55,mat(0x3d4850))}
+box(officeInterior,0,.8,-6,7,1.6,.35,mat(0x344b58));const officeLamp=new THREE.PointLight(0xc8e5ff,26,24);officeLamp.position.set(0,4.2,0);officeInterior.add(officeLamp);
 const floorMat=mat(0x777b78),wallMat=mat(0xd0c5ad),shelfMat=mat(0x4d5960),counterMat=mat(0x76533d),productMats=[0xe2b84f,0x6ab4a4,0xd16e61,0x6d82bf].map(c=>mat(c));
 box(shopInterior,0,-.25,0,18,.5,16,floorMat);
 box(shopInterior,0,0,-8,18,5,.35,wallMat);
@@ -579,17 +601,30 @@ function updateHUD(){
  $('health').textContent=Math.round(health);$('armor').textContent=Math.round(armor);$('stamina').textContent=Math.round(stamina);$('engine').textContent=engineLevel+'단계';$('vehicleCondition').textContent=activeCar?activeCar.typeName+' · '+Math.round(activeCar.condition)+'%':'-';
 }
 function toggleShop(){
- if(inShop){inShop=false;shopInterior.visible=false;cafeInterior.visible=false;player.position.copy(shopReturnPosition);player.visible=true;toast(activeBusiness==='cafe'?'카페에서 나왔습니다.':'편의점에서 나왔습니다.');return}
+ if(inShop){
+  inShop=false;shopInterior.visible=false;cafeInterior.visible=false;apartmentInterior.visible=false;officeInterior.visible=false;
+  player.position.copy(shopReturnPosition);player.visible=true;
+  toast(({cafe:'카페',store:'편의점',apartment:'아파트',office:'사무실'})[activeBusiness]+'에서 나왔습니다.');return;
+ }
  if(activeCar){toast('차량에서 내린 뒤 입장하세요.');return}
- const storeDistance=player.position.distanceTo(new THREE.Vector3(20,0,7.2)),cafeDistance=player.position.distanceTo(new THREE.Vector3(-44,0,7.2));
- if(Math.min(storeDistance,cafeDistance)>4.8){toast('편의점 또는 해안 카페 입구로 이동하세요.');return}
- activeBusiness=cafeDistance<storeDistance?'cafe':'store';shopReturnPosition=player.position.clone();inShop=true;
- shopInterior.visible=activeBusiness==='store';cafeInterior.visible=activeBusiness==='cafe';
- player.position.set(300,0,activeBusiness==='cafe'?35.8:5.8);player.rotation.y=0;yaw=0;
- toast(activeBusiness==='cafe'?'해안 카페에 입장했습니다. G 키로 나가기 · F 식사 구매($30).':'편의점에 입장했습니다. G 키로 나가기 · F 구매 · 1 구급키트 · 2 방탄 · 3 엔진 · 4 차량 정비.');
+ const d={store:player.position.distanceTo(new THREE.Vector3(20,0,7.2)),cafe:player.position.distanceTo(new THREE.Vector3(-44,0,7.2)),apartment:player.position.distanceTo(new THREE.Vector3(84,0,7.2)),office:player.position.distanceTo(new THREE.Vector3(-104,0,7.2))};
+ activeBusiness=Object.keys(d).sort((a,b)=>d[a]-d[b])[0];
+ if(d[activeBusiness]>5.2){toast('편의점·카페·아파트·사무실 입구로 이동하세요.');return}
+ shopReturnPosition=player.position.clone();inShop=true;
+ shopInterior.visible=activeBusiness==='store';cafeInterior.visible=activeBusiness==='cafe';apartmentInterior.visible=activeBusiness==='apartment';officeInterior.visible=activeBusiness==='office';
+ const spawn={store:5.8,cafe:35.8,apartment:5.8,office:35.8}[activeBusiness];
+ player.position.set(activeBusiness==='store'||activeBusiness==='cafe'?300:330,0,spawn);player.rotation.y=0;yaw=0;
+ const prompts={store:'편의점 입장 · G 나가기 · F 구매 · 1~4 상품',cafe:'해안 카페 입장 · G 나가기 · 카운터에서 F 식사 구매($30)',apartment:'아파트 입장 · G 나가기 · 침대 옆에서 F 휴식',office:'사무실 입장 · G 나가기 · F 업무 공간 확인'};
+ toast(prompts[activeBusiness]);
  }
 function buyShopItem(item=1){
  if(!inShop){talkToNearbyPedestrian();return}
+ if(activeBusiness==='apartment'){
+  const bedPosition=new THREE.Vector3(326,0,297);
+  if(player.position.distanceTo(bedPosition)>4.2){toast('침대 옆으로 이동해 휴식하세요.');return}
+  health=Math.min(100,health+60);stamina=100;wanted=Math.max(0,wanted-1);updateHUD();toast('휴식 완료 · 체력과 스태미나 회복');return;
+ }
+ if(activeBusiness==='office'){toast('사무실 업무 공간을 둘러보실 수 있습니다.');return}
  if(activeBusiness==='cafe'){
   const cafeCounter=new THREE.Vector3(300,0,324);
   if(player.position.distanceTo(cafeCounter)>4.2){toast('카운터 앞으로 이동하세요.');return}
@@ -635,7 +670,7 @@ function update(dt){
  updatePedestrians(dt);
  arrestCooldown=Math.max(0,arrestCooldown-dt);
  attackCooldown=Math.max(0,attackCooldown-dt);
- marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);cafeMarker.rotation.z+=dt*.65;cafeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
+ marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);cafeMarker.rotation.z+=dt*.65;cafeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);apartmentMarker.rotation.z+=dt*.65;officeMarker.rotation.z+=dt*.65;
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(!activeCar&&!inShop){
   const sprinting=!!keys.ShiftLeft||!!keys.ShiftRight;
@@ -682,7 +717,7 @@ function update(dt){
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,activeBusiness==='cafe'?322.2:292.2,activeBusiness==='cafe'?337.1:307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){const baseX=activeBusiness==='store'||activeBusiness==='cafe'?300:330,baseZ=activeBusiness==='cafe'||activeBusiness==='office'?330:300;player.position.x=clamp(player.position.x,baseX-7.8,baseX+7.8);player.position.z=clamp(player.position.z,baseZ-7.8,baseZ+7.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
  for(const c of trafficCars){
@@ -808,7 +843,7 @@ function drawMap(){
  for(const [x,z] of [[-96,-96],[32,-96],[160,-32],[-96,96],[160,160]]){ctx.fillRect(x-3,z-3,6,6)}
  // Convenience store marker.
  ctx.fillStyle='#68e5d0';ctx.strokeStyle='#d5fff5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(20,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
- ctx.fillStyle='#f0bd78';ctx.strokeStyle='#fff0d5';ctx.beginPath();ctx.arc(-44,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f0bd78';ctx.strokeStyle='#fff0d5';ctx.beginPath();ctx.arc(-44,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#8bc6ff';ctx.beginPath();ctx.arc(84,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#9bd6df';ctx.beginPath();ctx.arc(-104,9,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();
  // Mission marker.
  if(!missionDone){ctx.fillStyle='#ffd45e';ctx.strokeStyle='#fff0b4';ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(marker.position.x,marker.position.z,4.2,0,Math.PI*2);ctx.fill();ctx.stroke()}
  ctx.restore();
