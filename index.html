@@ -70,6 +70,7 @@ const stelliveOfficialMembers=[
 {id:'mary',name:'TOKINO MARY',url:'https://stellive.me/files/attach/images/talents/detail/4mary/4j5C3Y/mary.png',color:'#8299b5'}
 ];
 const stelliveTextureLoader=new THREE.TextureLoader();stelliveTextureLoader.crossOrigin='anonymous';
+function posterImageUrl(url){return 'https://images.weserv.nl/?url='+encodeURIComponent(url.replace(/^https?:\\/\\//,''))+'&fit=contain&w=900&h=1400';}
 function makeOfficialPosterBacking(member){
  const c=document.createElement('canvas');c.width=512;c.height=768;const g=c.getContext('2d');
  const grad=g.createLinearGradient(0,0,512,768);grad.addColorStop(0,member.color);grad.addColorStop(1,'#101d31');g.fillStyle=grad;g.fillRect(0,0,512,768);
@@ -85,7 +86,7 @@ function addOfficialPoster(member,x,y,z,face,width=4.2,height=6.3){
  const artMaterial=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
  const art=new THREE.Mesh(new THREE.PlaneGeometry(width*.91,height*.91),artMaterial);
  art.position.set(x,y,z+face*.045);if(face<0)art.rotation.y=Math.PI;scene.add(art);
- stelliveTextureLoader.load(member.url,texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;artMaterial.map=texture;artMaterial.needsUpdate=true;},undefined,()=>console.warn('Official profile image could not be loaded:',member.id));
+ stelliveTextureLoader.load(posterImageUrl(member.url),texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;artMaterial.map=texture;artMaterial.needsUpdate=true;},undefined,()=>console.warn('Official profile image could not be loaded:',member.id));
  return {backing,art};
 }
 box(scene,20,7.1,27.32,5.1,6.7,.42,mat(0x242c38));
@@ -144,7 +145,7 @@ stellivePosterIds.forEach((id,index)=>{
  const member=stelliveOfficialMembers.find(m=>m.id===id),[gx,gz,j,face]=stellivePosterSites[index],cx=gx*64+32,cz=gz*64+32;
  const x=cx+(j%2?12:-12),z=cz+(j<2?-12:12),h=12+((gx*13+gz*7+j*17+100)%6)*5,d=12+((j*5+gz+10)%3)*2;
  const y=Math.min(8.1,h-3.1),front=z+face*(d/2+.22);
- box(scene,x,y,front,4.55,6.65,.32,mat(0x202b39));addOfficialPoster(member,x,y,front+face*.19,face,4.25,6.35);
+ box(scene,x,y-3.325,front,4.55,6.65,.32,mat(0x202b39));addOfficialPoster(member,x,y,front+face*.19,face,4.25,6.35);
  box(scene,x,y-3.38,front+face*.04,4.6,.16,.42,mat(0x75d9df));
 });
 
