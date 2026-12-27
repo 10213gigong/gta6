@@ -411,6 +411,39 @@ for(let i=0;i<10;i++){
  c.trafficCruise=8+(i%3)*1.1;
  trafficCars.push(c);
 }
+// Signalized east-west intersections. Both approaches share a coordinated cycle.
+const trafficSignals=[];
+const signalLampMaterials={
+ red:new THREE.MeshStandardMaterial({color:0x5b1717,emissive:0xff2020,emissiveIntensity:.08}),
+ yellow:new THREE.MeshStandardMaterial({color:0x5b4815,emissive:0xffc928,emissiveIntensity:.08}),
+ green:new THREE.MeshStandardMaterial({color:0x174b2b,emissive:0x24ed78,emissiveIntensity:.08})
+};
+for(let x=-128;x<=128;x+=64){
+ for(const side of [-1,1]){
+  const pole=new THREE.Group();pole.position.set(x+5,0,side*8.2);scene.add(pole);
+  box(pole,0,2.45,0,.16,4.9,.16,streetMetal);
+  box(pole,0,4.75,0,.62,1.48,.42,mat(0x202a30,.65,.25));
+  const lamps=[];
+  for(let k=0;k<3;k++){
+   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),signalLampMaterials[['red','yellow','green'][k]]);
+   lamp.position.set(0,5.22-k*.47,.235);pole.add(lamp);lamps.push(lamp);
+  }
+  trafficSignals.push({pole,lamps,side,x});
+ }
+}
+let trafficSignalClock=0,trafficSignalState='green';
+function updateTrafficSignals(dt){
+ trafficSignalClock=(trafficSignalClock+dt)%18;
+ trafficSignalState=trafficSignalClock<9?'green':trafficSignalClock<11?'yellow':'red';
+ const active=trafficSignalState;
+ for(const signal of trafficSignals){
+  signal.lamps.forEach((lamp,index)=>{
+   const on=(active==='red'&&index===0)||(active==='yellow'&&index===1)||(active==='green'&&index===2);
+   lamp.material.emissiveIntensity=on?2.4:.035;
+   lamp.scale.setScalar(on?1.12:1);
+  });
+ }
+}
 const marker=new THREE.Group();scene.add(marker);marker.position.set(88,0,88);
 const missionStages=[
  {name:'FIRST CONTACT',x:88,z:88,reward:750,type:'meet',objective:'도보로 연락책에게 접근하세요.',description:'해안 도시의 연락책을 만나 첫 계약을 확보하세요.'},
@@ -782,7 +815,8 @@ function update(dt){
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
   const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){const baseX=activeBusiness==='store'||activeBusiness==='cafe'?300:330,baseZ=activeBusiness==='cafe'||activeBusiness==='office'?330:300;player.position.x=clamp(player.position.x,baseX-7.8,baseX+7.8);player.position.z=clamp(player.position.z,baseZ-7.8,baseZ+7.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
- // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
+ // Traffic follows two separated lanes, obeys coordinated signals and maintains safe headway.
+ updateTrafficSignals(dt);
  for(const c of trafficCars){
   if(c.occupied)continue;
   const dir=c.trafficDirection;
@@ -795,7 +829,16 @@ function update(dt){
   // Detect parked/slow vehicles and pedestrians ahead in the same lane.
   for(const other of cars){if(other===c||other===activeCar||other.occupied)continue;const lateral=Math.abs(other.mesh.position.z-c.trafficLane);if(lateral>2.25)continue;const ahead=(other.mesh.position.x-c.mesh.position.x)*dir;if(ahead>0&&ahead<22)gap=Math.min(gap,ahead)}
   for(const npc of pedestrians){const lateral=Math.abs(npc.group.position.z-c.trafficLane);const ahead=(npc.group.position.x-c.mesh.position.x)*dir;if(lateral<3.2&&ahead>0&&ahead<12)gap=Math.min(gap,ahead*.8)}
-  const targetSpeed=gap<13?Math.max(0,c.trafficCruise*(gap-3)/10):c.trafficCruise;
+  let targetSpeed=gap<13?Math.max(0,c.trafficCruise*(gap-3)/10):c.trafficCruise;
+  // Brake smoothly for a red or yellow light before the stop line.
+  const nextIntersection=Math.round((c.mesh.position.x+c.trafficDirection*30)/64)*64;
+  const stopLine=nextIntersection-c.trafficDirection*6;
+  const signalDistance=(stopLine-c.mesh.position.x)*c.trafficDirection;
+  if(trafficSignalState!=='green'&&signalDistance>0&&signalDistance<30){
+   const safeDistance=Math.max(0,signalDistance-1.8);
+   const signalSpeed=Math.sqrt(2*5.2*safeDistance);
+   targetSpeed=Math.min(targetSpeed,signalSpeed);
+  }
   const currentSpeed=Math.abs(c.speed);
   const nextSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,gap<13?5:1.8,dt);
   c.speed=dir*nextSpeed;
