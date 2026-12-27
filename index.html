@@ -560,8 +560,10 @@ function performMeleeAttack(){
  target.state='flee';target.stateTimer=3.5;target.alert=1;
  const dx=target.group.position.x-player.position.x,dz=target.group.position.z-player.position.z,len=Math.hypot(dx,dz)||1;
  target.group.position.x+=dx/len*.9;target.group.position.z+=dz/len*.9;
- wanted=Math.min(5,Math.max(1,wanted));updateHUD();
- toast('근접 공격 · 폭행 신고로 수배 단계가 상승했습니다.');
+ wanted=Math.min(5,wanted+1);
+ for(const witness of pedestrians){if(witness===target)continue;const wd=Math.hypot(witness.group.position.x-target.group.position.x,witness.group.position.z-target.group.position.z);if(wd<13){witness.state='flee';witness.stateTimer=4.5;witness.alert=1;if(witness.phoneProp)witness.phoneProp.visible=true}}
+ updateHUD();
+ toast('폭행 신고 접수 · 주변 시민들이 현장을 피해 달아납니다.');
 }
 function talkToNearbyPedestrian(){
  let nearest=null,nearestDistance=3.6;
@@ -607,7 +609,7 @@ function toggleCar(){
  if(!started)return;
  if(activeCar){lastDrivenCar=activeCar;activeCar.occupied=false;player.position.copy(activeCar.mesh.position);player.position.x+=Math.sin(activeCar.angle)*2.4;player.position.z+=Math.cos(activeCar.angle)*2.4;player.rotation.y=activeCar.angle;activeCar=null;player.visible=true;$('mode').textContent='도보';updateHUD();toast('차량에서 내렸습니다.');return}
  let best=null,dist=4.5;for(const c of cars){if(c.occupied)continue;const d=player.position.distanceTo(c.mesh.position);if(d<dist){best=c;dist=d}}
- if(best){activeCar=best;best.occupied=true;player.visible=false;yaw=best.angle;vehicleCameraOffset=0;$('mode').textContent='운전';wanted=Math.min(5,Math.max(1,wanted));toast('차량을 확보했습니다. 수배 단계가 상승했습니다.');updateHUD()}
+ if(best){activeCar=best;best.occupied=true;player.visible=false;yaw=best.angle;vehicleCameraOffset=0;$('mode').textContent='운전';wanted=Math.min(5,wanted+1);toast('차량 절도 신고 접수 · 수배 단계가 상승했습니다.');updateHUD()}
  else toast('탑승할 차량 가까이 이동하세요.');
 }
 function updateHUD(){
@@ -818,6 +820,7 @@ function update(dt){
  for(let i=0;i<cops.length;i++){
   const p=cops[i];if(!p)continue;
   if(i>=wanted){p.mesh.visible=false;p.speed=0;continue}
+  if(!p.mesh.visible){const spawnAngle=i*2.399963;p.mesh.position.set(player.position.x+Math.cos(spawnAngle)*34,0,player.position.z+Math.sin(spawnAngle)*34);p.angle=spawnAngle+Math.PI;p.speed=0;p.pursuitStuck=0}
   p.mesh.visible=true;p.sirenPhase=(p.sirenPhase||0)+dt*10;
   if(p.sirenLights){p.sirenLights[0].visible=Math.sin(p.sirenPhase)>0;p.sirenLights[1].visible=!p.sirenLights[0].visible}
   const offsetAngle=i*2.399963,approachRadius=i===0?0:Math.min(9,3+i*1.4);
