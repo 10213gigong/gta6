@@ -37,7 +37,7 @@ const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9b7);scene.fog=new THREE.Fog(0x91a9b7,90,330);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
 const lowPower=matchMedia('(max-width: 800px)').matches||(navigator.hardwareConcurrency||4)<=4;
-const renderer=new THREE.WebGLRenderer({antialias:!lowPower,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!lowPower;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:!lowPower,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?.85:1.2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!lowPower;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc6e6ff,0x30402f,2));
 const sun=new THREE.DirectionalLight(0xffe0b1,2.5);sun.position.set(-70,100,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-130;sun.shadow.camera.right=130;sun.shadow.camera.top=130;sun.shadow.camera.bottom=-130;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0002;scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -70,7 +70,10 @@ const stelliveOfficialMembers=[
 {id:'mary',name:'TOKINO MARY',url:'https://stellive.me/files/attach/images/talents/detail/4mary/4j5C3Y/mary.png',color:'#8299b5'}
 ];
 const stelliveTextureLoader=new THREE.TextureLoader();stelliveTextureLoader.crossOrigin='anonymous';
-function posterImageUrl(url){return 'https://images.weserv.nl/?url='+encodeURIComponent(url.replace(/^https?:\\/\\//,''))+'&fit=contain&w=900&h=1400';}
+function posterImageUrl(url){return 'https://images.weserv.nl/?url='+encodeURIComponent(url.replace('https://','').replace('http://',''))+'&fit=contain&w=900&h=1400';}
+const posterLoadQueue=[];let activePosterLoads=0;
+function queuePosterTexture(url,onLoad,onError){posterLoadQueue.push({url,onLoad,onError});pumpPosterLoads()}
+function pumpPosterLoads(){while(activePosterLoads<3&&posterLoadQueue.length){const job=posterLoadQueue.shift();activePosterLoads++;stelliveTextureLoader.load(posterImageUrl(job.url),texture=>{activePosterLoads--;job.onLoad(texture);pumpPosterLoads()},undefined,error=>{activePosterLoads--;job.onError(error);pumpPosterLoads()})}}
 function makeOfficialPosterBacking(member){
  const c=document.createElement('canvas');c.width=512;c.height=768;const g=c.getContext('2d');
  const grad=g.createLinearGradient(0,0,512,768);grad.addColorStop(0,member.color);grad.addColorStop(1,'#101d31');g.fillStyle=grad;g.fillRect(0,0,512,768);
@@ -86,7 +89,7 @@ function addOfficialPoster(member,x,y,z,face,width=4.2,height=6.3){
  const artMaterial=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
  const art=new THREE.Mesh(new THREE.PlaneGeometry(width*.91,height*.91),artMaterial);
  art.position.set(x,y,z+face*.045);if(face<0)art.rotation.y=Math.PI;scene.add(art);
- stelliveTextureLoader.load(posterImageUrl(member.url),texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;artMaterial.map=texture;artMaterial.needsUpdate=true;},undefined,()=>console.warn('Official profile image could not be loaded:',member.id));
+ queuePosterTexture(member.url,texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;artMaterial.map=texture;artMaterial.needsUpdate=true;},()=>console.warn('Official profile image could not be loaded:',member.id));
  return {backing,art};
 }
 box(scene,20,7.1,27.32,5.1,6.7,.42,mat(0x242c38));
