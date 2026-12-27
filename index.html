@@ -292,7 +292,7 @@ function makeCar(x,z,color,angle=0,parked=true){
  box(g,0,.45,0,2.25,.72,4.4,paint);box(g,0,1.05,-.15,1.75,.72,2.15,glass);
  for(const sx of [-1,1])for(const sz of [-1,1]){const pivot=new THREE.Group();pivot.position.set(sx*1.12,.38,sz*1.42);g.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),tire);wheel.rotation.z=Math.PI/2;pivot.add(wheel);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.235,12),hub);cap.rotation.z=Math.PI/2;pivot.add(cap);wheelPivots.push({pivot,front:sz>0})}
  box(g,-.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));box(g,.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));
- g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,angle,occupied:false,parked,wheelPivots,steer:0};cars.push(c);return c;
+ g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,lateralSpeed:0,angle,occupied:false,parked,wheelPivots,steer:0};cars.push(c);return c;
 }
 for(let i=0;i<24;i++){const x=(i%6-2.5)*64+((i%2)?-13:13),z=(Math.floor(i/6)-1.5)*64+((i%3)?-13:13);makeCar(x,z,carColors[i%carColors.length],(i%2)?0:Math.PI/2,true)}
 // Two-way traffic on the main east-west road. Cars are assigned stable lanes and directions.
@@ -494,20 +494,40 @@ function update(dt){
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(activeCar){
-  const c=activeCar,throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0),previous=c.mesh.position.clone();
-  // Vehicle heading is local +Z: A turns left, D turns right; steering reverses naturally while reversing.
-  c.speed+=throttle*dt*13.5;
-  c.speed*=Math.pow(keys.Space?.91:.994,dt*60);
-  c.speed=clamp(c.speed,-10,38);
-  const speedFactor=clamp(Math.abs(c.speed)/5,.18,1);
-  c.steer=THREE.MathUtils.damp(c.steer,steer*.48,keys.Space?12:7,dt);
-  if(Math.abs(c.speed)>.25)c.angle+=c.steer*dt*(.55+speedFactor*1.15)*Math.sign(c.speed);
-  c.mesh.position.x+=Math.sin(c.angle)*c.speed*dt;c.mesh.position.z+=Math.cos(c.angle)*c.speed*dt;
+  const c=activeCar,throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0),handbrake=!!keys.Space,previous=c.mesh.position.clone();
+  // Longitudinal drivetrain: opposite input brakes first, then engages reverse.
+  if(throttle!==0){
+   if(c.speed!==0&&Math.sign(throttle)!==Math.sign(c.speed)){
+    c.speed=THREE.MathUtils.damp(c.speed,0,handbrake?15:8,dt);
+    if(Math.abs(c.speed)<.65)c.speed=0;
+   }else c.speed+=throttle*(throttle<0?9.5:12.8)*dt;
+  }else c.speed=THREE.MathUtils.damp(c.speed,0,handbrake?8:1.05,dt);
+  if(handbrake)c.speed=THREE.MathUtils.damp(c.speed,0,5.5,dt);
+  c.speed=clamp(c.speed,-12,42);
+  const speedFactor=clamp(Math.abs(c.speed)/8,0,1);
+  const steeringLimit=THREE.MathUtils.lerp(.52,.25,speedFactor);
+  c.steer=THREE.MathUtils.damp(c.steer,steer*steeringLimit,handbrake?10:6.5,dt);
+  if(Math.abs(c.speed)>.35)c.angle+=c.steer*dt*(.45+speedFactor*1.55)*Math.sign(c.speed);
+  // Lateral tire slip builds during hard turns and is reduced by normal tire grip.
+  const slipTarget=c.steer*c.speed*(handbrake?.62:.16);
+  c.lateralSpeed=THREE.MathUtils.damp(c.lateralSpeed,slipTarget,handbrake?1.8:7.5,dt);
+  const forwardX=Math.sin(c.angle),forwardZ=Math.cos(c.angle),sideX=Math.cos(c.angle),sideZ=-Math.sin(c.angle);
+  c.mesh.position.x+=(forwardX*c.speed+sideX*c.lateralSpeed)*dt;
+  c.mesh.position.z+=(forwardZ*c.speed+sideZ*c.lateralSpeed)*dt;
   c.mesh.position.x=clamp(c.mesh.position.x,-220,220);c.mesh.position.z=clamp(c.mesh.position.z,-220,220);
   resolveBuildingCollision(c.mesh,1.45);
-  for(const other of cars){if(other===c)continue;const dx=c.mesh.position.x-other.mesh.position.x,dz=c.mesh.position.z-other.mesh.position.z;if(Math.hypot(dx,dz)<2.5){c.mesh.position.copy(previous);c.speed*= -.18;break}}
+  let impact=Math.hypot(c.mesh.position.x-previous.x,c.mesh.position.z-previous.z)<Math.abs(c.speed)*dt*.35;
+  for(const other of cars){
+   if(other===c)continue;
+   const dx=c.mesh.position.x-other.mesh.position.x,dz=c.mesh.position.z-other.mesh.position.z;
+   if(Math.hypot(dx,dz)<2.65){c.mesh.position.copy(previous);impact=true;break}
+  }
+  if(impact){c.speed*=-.12;c.lateralSpeed*=.15;toast('충돌 · 속도가 감소했습니다.')}
   c.mesh.rotation.y=c.angle;
-  for(const wheel of c.wheelPivots){if(wheel.front)wheel.pivot.rotation.y=c.steer;}
+  for(const wheel of c.wheelPivots){
+   if(wheel.front)wheel.pivot.rotation.y=c.steer;
+   wheel.pivot.children[0].rotation.x+=c.speed*dt/.38;
+  }
   player.position.copy(c.mesh.position);verticalVelocity=0;
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
