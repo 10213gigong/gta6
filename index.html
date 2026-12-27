@@ -779,14 +779,14 @@ const daySky=new THREE.Color(0x91a9b7),nightSky=new THREE.Color(0x081321),sunset
 const dayFog=new THREE.Color(0x91a9b7),nightFog=new THREE.Color(0x101b2a),sunsetFog=new THREE.Color(0x765b62);
 function updateWorldLighting(dt){
  worldClock=(worldClock+dt/360)%1;
- const hour=worldClock*24,solar=Math.sin(worldClock*Math.PI*2),daylight=THREE.MathUtils.smoothstep(solar,-.16,.22);
+ const hour=worldClock*24,solar=Math.sin((worldClock-.25)*Math.PI*2),daylight=THREE.MathUtils.smoothstep(solar,-.16,.22);
  const dusk=Math.max(0,1-Math.min(1,Math.abs(hour-18)/2.8))*Math.max(0,1-daylight);
  const sky=new THREE.Color().copy(nightSky).lerp(daySky,daylight).lerp(sunsetSky,dusk*.72);
  const fogColor=new THREE.Color().copy(nightFog).lerp(dayFog,daylight).lerp(sunsetFog,dusk*.55);
  scene.background.copy(sky);scene.fog.color.copy(fogColor);
  hemi.intensity=.42+daylight*1.75;sun.intensity=.12+daylight*2.45;
  sun.color.setRGB(1,.72+daylight*.18,.52+daylight*.42);
- const angle=worldClock*Math.PI*2;sun.position.set(Math.cos(angle)*95,Math.max(4,solar*115),Math.sin(angle)*70);
+ const angle=(worldClock-.25)*Math.PI*2;sun.position.set(Math.cos(angle)*95,Math.max(4,solar*115),Math.sin(angle)*70);
  renderer.toneMappingExposure=.82+daylight*.36;
  windowGlass.emissiveIntensity=(1-daylight)*.95;
  lampGlow.emissiveIntensity=(1-daylight)*1.65;
