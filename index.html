@@ -408,6 +408,19 @@ function updatePedestrians(dt){
    const carDistance=Math.hypot(pos.x-activeCar.mesh.position.x,pos.z-activeCar.mesh.position.z);
    if(carDistance<9&&Math.abs(activeCar.speed)>2){threat=Math.max(threat,3);threatX+=pos.x-activeCar.mesh.position.x;threatZ+=pos.z-activeCar.mesh.position.z}
   }
+  // Moving traffic and nearby vehicles trigger an early sidewalk-avoidance response.
+  for(const vehicle of cars){
+   if(!vehicle||!vehicle.mesh||vehicle===activeCar||Math.abs(vehicle.speed||0)<2)continue;
+   const vx=pos.x-vehicle.mesh.position.x,vz=pos.z-vehicle.mesh.position.z,vd=Math.hypot(vx,vz);
+   if(vd<7.5){const urgency=vd<4.2?3:2;threat=Math.max(threat,urgency);const weight=(7.5-vd)/7.5;threatX+=vx*weight;threatZ+=vz*weight}
+  }
+  // Gentle personal-space separation keeps pedestrians from overlapping.
+  let separationX=0,separationZ=0;
+  for(const other of pedestrians){
+   if(other===npc)continue;
+   const dx=pos.x-other.group.position.x,dz=pos.z-other.group.position.z,dist=Math.hypot(dx,dz);
+   if(dist>0.001&&dist<1.05){const force=(1.05-dist)/1.05;separationX+=(dx/dist)*force;separationZ+=(dz/dist)*force}
+  }
   for(const cop of cops){
    if(!cop||!cop.mesh)continue;
    const cx=pos.x-cop.mesh.position.x,cz=pos.z-cop.mesh.position.z,cd=Math.hypot(cx,cz);
@@ -435,6 +448,8 @@ function updatePedestrians(dt){
    npc.group.rotation.y=away+Math.PI;
   }
   if(moveX||moveZ){
+   const separationLength=Math.hypot(separationX,separationZ);
+   if(separationLength>.001){moveX+=separationX*.72;moveZ+=separationZ*.72;const moveLength=Math.hypot(moveX,moveZ)||1;moveX/=moveLength;moveZ/=moveLength}
    const step=moveSpeed*dt;
    pos.x+=moveX*step;pos.z+=moveZ*step;
    pos.x=clamp(pos.x,-222,222);pos.z=clamp(pos.z,-222,222);
