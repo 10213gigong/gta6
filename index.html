@@ -686,7 +686,7 @@ $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
 function update(dt){
- updatePedestrians(dt);if(ownsOffice){officeIncomeTimer+=dt;if(officeIncomeTimer>=120){const payments=Math.floor(officeIncomeTimer/120);officeIncomeTimer-=payments*120;cash+=payments*250;updateHUD();toast('사무실 운영 수익 +
+ updatePedestrians(dt);if(ownsOffice){officeIncomeTimer+=dt;if(officeIncomeTimer>=120){const payments=Math.floor(officeIncomeTimer/120);officeIncomeTimer-=payments*120;cash+=payments*250;updateHUD();toast('사무실 운영 수익 '+(payments*250)+' 달러');}}
  arrestCooldown=Math.max(0,arrestCooldown-dt);
  attackCooldown=Math.max(0,attackCooldown-dt);
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);cafeMarker.rotation.z+=dt*.65;cafeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);apartmentMarker.rotation.z+=dt*.65;officeMarker.rotation.z+=dt*.65;
