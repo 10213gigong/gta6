@@ -831,7 +831,7 @@ function update(dt){
   for(const npc of pedestrians){const lateral=Math.abs(npc.group.position.z-c.trafficLane);const ahead=(npc.group.position.x-c.mesh.position.x)*dir;if(lateral<3.2&&ahead>0&&ahead<12)gap=Math.min(gap,ahead*.8)}
   let targetSpeed=gap<13?Math.max(0,c.trafficCruise*(gap-3)/10):c.trafficCruise;
   // Brake smoothly for a red or yellow light before the stop line.
-  const nextIntersection=Math.round((c.mesh.position.x+c.trafficDirection*30)/64)*64;
+  let nextIntersection=Math.round(c.mesh.position.x/64)*64;if((nextIntersection-c.mesh.position.x)*c.trafficDirection<8)nextIntersection+=c.trafficDirection*64;
   const stopLine=nextIntersection-c.trafficDirection*6;
   const signalDistance=(stopLine-c.mesh.position.x)*c.trafficDirection;
   if(trafficSignalState!=='green'&&signalDistance>0&&signalDistance<30){
