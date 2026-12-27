@@ -463,7 +463,7 @@ function update(dt){
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!keys.ShiftLeft&&moving;const speed=characterRunning?13:7;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
  for(const c of trafficCars){
