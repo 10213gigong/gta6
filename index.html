@@ -459,7 +459,7 @@ function updatePedestrians(dt){
   else if((npc.state==='evade'||npc.state==='flee')&&npc.stateTimer<=0&&threat===0){npc.state='walk'}
   else if((npc.state==='observe'||npc.state==='pause')&&npc.stateTimer<=0){npc.state='walk'}
   let moveX=0,moveZ=0,moveSpeed=npc.speed;
-  if(npc.state==='walk'&&npc.stateTimer<=0&&npc.index%3===0&&playerDistance>9){npc.state='pause';npc.stateTimer=1.1+(npc.lookPhase%1)*1.4;}
+  if(npc.state==='walk'&&npc.stateTimer<=0&&npc.index%3===0&&npc.lastPauseIndex!==npc.index&&playerDistance>9){npc.lastPauseIndex=npc.index;npc.state='pause';npc.stateTimer=1.1+(npc.lookPhase%1)*1.4;}
   if(npc.state==='walk'){
    const target=npc.route[npc.index],dx=target.x-pos.x,dz=target.z-pos.z,distance=Math.hypot(dx,dz);
    if(distance<1.1)npc.index=(npc.index+1)%npc.route.length;
