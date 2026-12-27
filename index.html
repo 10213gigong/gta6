@@ -40,10 +40,10 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 <div id="hud"><div class="panel"><div class="brand">GTA6</div><div class="sub">OPEN WORLD / BUILD 0.1</div><div class="stats"><div class="stat">현금<b id="cash">$500</b></div><div class="stat">수배<b id="wanted">☆☆☆☆☆</b></div><div class="stat">이동 모드<b id="mode">도보</b></div></div></div></div>
 <canvas id="map" width="256" height="256"></canvas><div id="cross"></div><div id="music"><strong>CITY RADIO</strong><select id="musicTrack" aria-label="배경음악 선택"><option value="coast">해안 드라이브</option><option value="night">야간 시티</option><option value="chase">추격전</option><option value="explore">도시 탐험</option></select><div class="musicrow"><button id="musicToggle" type="button">음악 켜기</button></div><div class="musicrow"><label for="musicVolume">음량</label><input id="musicVolume" type="range" min="0" max="100" value="28"></div><small id="musicStatus">게임 시작 후 재생됩니다</small></div>
 <div id="mission" class="panel"><h3>현재 목표 · FIRST CONTACT</h3><p id="missionText">지도에 표시된 노란 마커로 이동해 첫 임무를 시작하세요.</p></div>
-<div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민 대화 / 상점 구매<br><span class="key">G</span> 상점 입장·퇴장<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
+<div id="help"><span class="key">W A S D</span> 이동 / 운전<br><span class="key">SHIFT</span> 달리기<br><span class="key">E</span> 차량 탑승·하차<br><span class="key">F</span> 시민 대화 / 상점 구매<br><span class="key">R</span> 근접 공격<br><span class="key">G</span> 상점 입장·퇴장<br><span class="key">마우스</span> 카메라 회전<br><span class="key">SPACE</span> 점프 / 핸드브레이크<br><span class="key">ESC</span> 마우스 해제</div>
 <div id="touchControls" aria-label="모바일 조작">
  <div class="touch-pad"><button data-key="KeyW" aria-label="앞으로">▲</button><button data-key="KeyA" aria-label="왼쪽">◀</button><button data-key="KeyS" aria-label="뒤로">▼</button><button data-key="KeyD" aria-label="오른쪽">▶</button></div>
- <div class="touch-actions"><button data-key="ShiftLeft">달리기</button><button data-action="car">탑승</button><button data-action="interact">상호작용</button><button data-action="shop">상점</button><button data-key="Space">점프</button></div>
+ <div class="touch-actions"><button data-key="ShiftLeft">달리기</button><button data-action="car">탑승</button><button data-action="interact">상호작용</button><button data-action="shop">상점</button><button data-key="Space">점프</button><button data-action="attack">공격</button></div>
 </div>
 <div id="toast"></div>
 <div id="center"><div class="dialog"><div class="eyebrow">OPEN-WORLD ACTION GAME</div><h1>GTA6</h1><p>밤이 끝나지 않는 해안 도시. 직접 걷고, 차를 몰고, 임무를 수행하며 도시를 탐험하세요. 이 빌드는 오픈월드 기반 시스템을 검증하는 초기 플레이어블 프로토타입입니다.</p><p><b>목표:</b> 첫 임무를 찾아가고, 도시에서 차량을 확보한 뒤 자유롭게 탐험하세요.</p><button id="start">게임 시작</button></div></div>
@@ -366,7 +366,17 @@ const missionStages=[
 let missionIndex=0;
 const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,40),mat(0xffd65c,.25,.2));ring.rotation.x=Math.PI/2;ring.position.y=.25;marker.add(ring);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.65,7,12,1,true),new THREE.MeshBasicMaterial({color:0xffd65c,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.y=3.5;marker.add(beam);
-const cops=[];function spawnCop(){const c=makeCar(player.position.x+35,player.position.z+35,0x263b55,0,true);cops.push(c);return c}
+const cops=[];
+const policeLightMaterials=[mat(0xff263f,.2,.25),mat(0x247dff,.2,.25)];
+function spawnCop(){
+ const c=makeCar(player.position.x+35,player.position.z+35,0x263b55,0,true);
+ const bar=new THREE.Group();bar.position.set(0,1.52,-.12);c.mesh.add(bar);
+ box(bar,0,0,0,.92,.13,.42,mat(0x202a35));
+ const red=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.38),policeLightMaterials[0]);red.position.x=-.25;bar.add(red);
+ const blue=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.38),policeLightMaterials[1]);blue.position.x=.25;bar.add(blue);
+ c.sirenLights=[red,blue];c.sirenPhase=Math.random()*Math.PI*2;
+ cops.push(c);return c;
+}
 
 // Pedestrian population: citizens follow sidewalk circuits and react to nearby players.
 const pedestrians=[];
@@ -466,6 +476,22 @@ function updatePedestrians(dt){
   }
  }
 }
+function performMeleeAttack(){
+ if(!started||activeCar||inShop)return;
+ if(attackCooldown>0){toast('공격 동작을 준비 중입니다.');return}
+ let target=null,best=2.65;
+ for(const npc of pedestrians){
+  const d=Math.hypot(player.position.x-npc.group.position.x,player.position.z-npc.group.position.z);
+  if(d<best){target=npc;best=d}
+ }
+ if(!target){toast('공격 가능한 대상이 가까이 없습니다.');return}
+ attackCooldown=1.15;
+ target.state='flee';target.stateTimer=3.5;target.alert=1;
+ const dx=target.group.position.x-player.position.x,dz=target.group.position.z-player.position.z,len=Math.hypot(dx,dz)||1;
+ target.group.position.x+=dx/len*.9;target.group.position.z+=dz/len*.9;
+ wanted=Math.min(5,Math.max(1,wanted));updateHUD();
+ toast('근접 공격 · 폭행 신고로 수배 단계가 상승했습니다.');
+}
 function talkToNearbyPedestrian(){
  let nearest=null,nearestDistance=3.6;
  for(const npc of pedestrians){const d=player.position.distanceTo(npc.group.position);if(d<nearestDistance){nearest=npc;nearestDistance=d}}
@@ -475,8 +501,8 @@ function talkToNearbyPedestrian(){
  const lines=['이 동네는 해변 쪽이 볼 만해요.','오늘 도로가 꽤 붐비네요.','근처 상점은 큰길을 따라가면 나옵니다.','조심해서 다니세요. 좋은 하루 보내요.','요즘 이 도시가 빠르게 바뀌고 있어요.'];
  toast('시민: “'+lines[nearest.index%lines.length]+'”');
 }
-let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0;let inShop=false,shopReturnPosition=null;
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
+let activeCar=null,wanted=0,cash=500,missionDone=false,started=false,mouseLocked=false,yaw=0,pitch=.25,verticalVelocity=0,arrestCooldown=0,attackCooldown=0;let inShop=false,shopReturnPosition=null;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'&&!e.repeat&&started)performMeleeAttack();if(e.code==='KeyE')toggleCar();if(e.code==='KeyG'&&!e.repeat&&started)toggleShop();if(e.code==='KeyF'&&!e.repeat&&started)buyShopItem();if(e.code==='Space'&&!e.repeat&&started&&!activeCar&&player.position.y<=.001)verticalVelocity=7;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()});
 addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('#touchControls [data-key]').forEach(button=>{
  const code=button.dataset.key;
@@ -489,6 +515,7 @@ document.querySelectorAll('#touchControls [data-action]').forEach(button=>button
  if(button.dataset.action==='car')toggleCar();
  if(button.dataset.action==='interact')buyShopItem();
  if(button.dataset.action==='shop')toggleShop();
+ if(button.dataset.action==='attack')performMeleeAttack();
 }));
 let lastTouchX=null,lastTouchY=null;
 renderer.domElement.addEventListener('touchstart',e=>{if(e.target.closest('#touchControls'))return;const t=e.touches[0];lastTouchX=t.clientX;lastTouchY=t.clientY},{passive:true});
@@ -553,6 +580,7 @@ const clock=new THREE.Clock();
 function update(dt){
  updatePedestrians(dt);
  arrestCooldown=Math.max(0,arrestCooldown-dt);
+ attackCooldown=Math.max(0,attackCooldown-dt);
  marker.rotation.y+=dt*.6;ring.scale.setScalar(1+Math.sin(performance.now()*.002)*.08);shopMarker.rotation.z+=dt*.65;shopMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.08);
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(activeCar){
@@ -624,8 +652,30 @@ function update(dt){
    else c.mesh.position.x=dir===1?225:-225;
   }
  }
- // Simple wanted response: police vehicles converge on the player
- if(wanted>0){for(let i=0;i<wanted;i++){if(!cops[i])spawnCop();const p=cops[i],dx=player.position.x-p.mesh.position.x,dz=player.position.z-p.mesh.position.z,d=Math.hypot(dx,dz)||1;p.angle=Math.atan2(dx,dz);p.speed=clamp(9+ (wanted*2),8,20);p.mesh.position.x+=dx/d*p.speed*dt;p.mesh.position.z+=dz/d*p.speed*dt;p.mesh.rotation.y=p.angle;if(d<5&&arrestCooldown<=0){cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;p.mesh.position.set(player.position.x+32,0,player.position.z+32);toast('경찰에 붙잡혔습니다. 벌금 $25');updateHUD();break}}}
+ // Police pursuit: units predict the player's short-term position and coordinate approach.
+ for(let i=0;i<cops.length;i++){
+  const p=cops[i];if(!p)continue;
+  if(i>=wanted){p.mesh.visible=false;continue}
+  p.mesh.visible=true;p.sirenPhase=(p.sirenPhase||0)+dt*10;
+  if(p.sirenLights){p.sirenLights[0].visible=Math.sin(p.sirenPhase)>0;p.sirenLights[1].visible=!p.sirenLights[0].visible}
+  const target=activeCar?activeCar.mesh.position:player.position;
+  const lead=activeCar?clamp((activeCar.speed||0)*.22,-7,7):0;
+  const tx=target.x+Math.sin(activeCar?activeCar.angle:player.rotation.y)*lead;
+  const tz=target.z+Math.cos(activeCar?activeCar.angle:player.rotation.y)*lead;
+  const dx=tx-p.mesh.position.x,dz=tz-p.mesh.position.z,d=Math.hypot(dx,dz)||1;
+  const desired=Math.atan2(dx,dz),turn=THREE.MathUtils.euclideanModulo(desired-p.angle+Math.PI,Math.PI*2)-Math.PI;
+  p.angle+=clamp(turn,-2.6*dt,2.6*dt);
+  const cruise=clamp(10+wanted*2.6,10,24);
+  p.speed=THREE.MathUtils.damp(p.speed,cruise,3.2,dt);
+  const nextX=p.mesh.position.x+Math.sin(p.angle)*p.speed*dt,nextZ=p.mesh.position.z+Math.cos(p.angle)*p.speed*dt;
+  p.mesh.position.x=clamp(nextX,-225,225);p.mesh.position.z=clamp(nextZ,-225,225);
+  resolveBuildingCollision(p.mesh,1.45);p.mesh.rotation.y=p.angle;
+  if(d<4.2&&arrestCooldown<=0){
+   cash=Math.max(0,cash-25);wanted=Math.max(0,wanted-1);arrestCooldown=4;
+   p.mesh.position.set(target.x+28+ i*3,0,target.z+28+i*2);p.speed=0;
+   toast('경찰에 체포되었습니다. 벌금 $25');updateHUD();
+  }
+ }
  const target=activeCar?activeCar.mesh.position:player.position;
  const camDist=inShop?7:(activeCar?12:9),cameraYaw=activeCar?activeCar.angle+vehicleCameraOffset:yaw;const camTarget=new THREE.Vector3(target.x+Math.sin(cameraYaw)*camDist*Math.cos(pitch),target.y+(inShop?3.2:(activeCar?5:4))+Math.sin(pitch)*camDist,target.z+Math.cos(cameraYaw)*camDist*Math.cos(pitch));
  camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(activeCar?1.2:1.4),target.z);
