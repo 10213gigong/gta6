@@ -339,7 +339,7 @@ function makeCar(x,z,color,angle=0,parked=true){
  box(g,0,.45,0,2.25,.72,4.4,paint);box(g,0,1.05,-.15,1.75,.72,2.15,glass);
  for(const sx of [-1,1])for(const sz of [-1,1]){const pivot=new THREE.Group();pivot.position.set(sx*1.12,.38,sz*1.42);g.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),tire);wheel.rotation.z=Math.PI/2;pivot.add(wheel);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.235,12),hub);cap.rotation.z=Math.PI/2;pivot.add(cap);wheelPivots.push({pivot,front:sz>0})}
  box(g,-.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));box(g,.72,.55,2.18,.28,.18,.08,mat(0xffe7ad));
- g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,lateralSpeed:0,angle,occupied:false,parked,wheelPivots,steer:0};cars.push(c);return c;
+ g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);const c={mesh:g,speed:0,lateralSpeed:0,angle,occupied:false,parked,isTraffic:!parked,maxSpeed:42,wheelPivots,steer:0};cars.push(c);return c;
 }
 for(let i=0;i<24;i++){const x=(i%6-2.5)*64+((i%2)?-13:13),z=(Math.floor(i/6)-1.5)*64+((i%3)?-13:13);makeCar(x,z,carColors[i%carColors.length],(i%2)?0:Math.PI/2,true)}
 // Two-way traffic on the main east-west road. Cars are assigned stable lanes and directions.
@@ -592,9 +592,9 @@ function update(dt){
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(!activeCar&&!inShop){
   const sprinting=!!keys.ShiftLeft||!!keys.ShiftRight;
+  const previousStamina=Math.floor(stamina/5);
   if(sprinting&&stamina>0)stamina=Math.max(0,stamina-24*dt);else stamina=Math.min(100,stamina+15*dt);
-  if(sprinting&&stamina<=0)keys.__sprintExhausted=true;else keys.__sprintExhausted=false;
-  if(Math.abs(stamina-Math.round(stamina))<24*dt)updateHUD();
+  if(Math.floor(stamina/5)!==previousStamina)updateHUD();
  }
  if(activeCar){
   const c=activeCar,throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0),handbrake=!!keys.Space,previous=c.mesh.position.clone();
@@ -606,7 +606,7 @@ function update(dt){
    }else c.speed+=throttle*(throttle<0?9.5:12.8)*dt;
   }else c.speed=THREE.MathUtils.damp(c.speed,0,handbrake?8:1.05,dt);
   if(handbrake)c.speed=THREE.MathUtils.damp(c.speed,0,5.5,dt);
-  c.speed=clamp(c.speed,-12,c.maxSpeed??42);
+  c.maxSpeed=42+(engineLevel-1)*7;c.speed=clamp(c.speed,-12,c.maxSpeed);
   const speedFactor=clamp(Math.abs(c.speed)/8,0,1);
   const steeringLimit=THREE.MathUtils.lerp(.52,.25,speedFactor);
   c.steer=THREE.MathUtils.damp(c.steer,steer*steeringLimit,handbrake?10:6.5,dt);
@@ -625,7 +625,7 @@ function update(dt){
    const dx=c.mesh.position.x-other.mesh.position.x,dz=c.mesh.position.z-other.mesh.position.z;
    if(Math.hypot(dx,dz)<2.65){c.mesh.position.copy(previous);impact=true;break}
   }
-  if(impact){c.speed*=-.12;c.lateralSpeed*=.15;toast('충돌 · 속도가 감소했습니다.')}
+  if(impact){if(Math.abs(c.speed)>12){const damage=Math.min(22,Math.abs(c.speed)*.32);const absorbed=Math.min(armor,damage);armor-=absorbed;health=Math.max(0,health-(damage-absorbed));updateHUD();if(health<=0){cash=Math.max(0,cash-100);health=100;armor=0;player.position.set(0,0,0);c.mesh.position.set(0,0,0);c.speed=0;toast('큰 사고로 병원 이송 · 치료비 $100');}else toast('충돌 피해 · 체력/방탄 상태를 확인하세요.')}c.speed*=-.12;c.lateralSpeed*=.15;toast('충돌 · 속도가 감소했습니다.')}
   c.mesh.rotation.y=c.angle;
   for(const wheel of c.wheelPivots){
    if(wheel.front)wheel.pivot.rotation.y=c.steer;
@@ -635,7 +635,7 @@ function update(dt){
   $('mode').textContent='운전 · '+Math.round(Math.abs(c.speed)*3.6)+' km/h';
  }else{
   const dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize();
-  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
+  const moving=dir.lengthSq()>0;characterMoving=moving;characterRunning=!!(keys.ShiftLeft||keys.ShiftRight)&&moving&&stamina>0;const speed=characterRunning?17:9;player.position.addScaledVector(dir,speed*dt);if(inShop){player.position.x=clamp(player.position.x,292.2,307.8);player.position.z=clamp(player.position.z,292.2,307.1)}else{player.position.x=clamp(player.position.x,-225,225);player.position.z=clamp(player.position.z,-225,225);resolveBuildingCollision(player,.72)}if(moving)player.rotation.y=Math.atan2(-dir.x,-dir.z);verticalVelocity-=20*dt;player.position.y=Math.max(0,player.position.y+verticalVelocity*dt);if(player.position.y===0)verticalVelocity=0;
  }
  // Traffic follows two separated lanes, keeps a safe headway and wraps only at the road ends.
  for(const c of trafficCars){
