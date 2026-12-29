@@ -48,7 +48,7 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:13px 22px;backgrou
 <div id="toast"></div><div id="propertyStatus" style="position:fixed;left:18px;top:174px;padding:8px 11px;border-radius:8px;background:#081522dd;border:1px solid #42607888;font-size:10px;color:#dcebf5;pointer-events:none">부동산: 미소유</div><div id="saveControls" style="position:fixed;left:18px;top:220px;display:flex;gap:6px;z-index:6"><button id="saveGame" type="button" style="padding:7px 10px;font-size:10px">저장</button><button id="loadGame" type="button" style="padding:7px 10px;font-size:10px">불러오기</button></div>
 <div id="center"><div class="dialog"><div class="eyebrow">OPEN-WORLD ACTION GAME</div><h1>GTA6</h1><p>밤이 끝나지 않는 해안 도시. 직접 걷고, 차를 몰고, 임무를 수행하며 도시를 탐험하세요. 이 빌드는 오픈월드 기반 시스템을 검증하는 초기 플레이어블 프로토타입입니다.</p><p><b>목표:</b> 첫 임무를 찾아가고, 도시에서 차량을 확보한 뒤 자유롭게 탐험하세요.</p><button id="start">게임 시작</button></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(fallbackError){const message='3D 엔진을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';const notice=document.createElement('p');notice.textContent=message;notice.style.cssText='color:#ffb6a8;font-size:13px;line-height:1.6';document.querySelector('.dialog')?.appendChild(notice);const startButton=document.getElementById('start');if(startButton){startButton.disabled=true;startButton.textContent='엔진 로딩 실패'}throw fallbackError}}
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9b7);scene.fog=new THREE.Fog(0x91a9b7,90,330);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
@@ -780,7 +780,7 @@ function loadGame(){
  }catch(e){toast('저장 데이터가 손상되어 불러오지 못했습니다.')}
 }
 $('saveGame').addEventListener('click',saveGame);$('loadGame').addEventListener('click',loadGame);
-function start(){started=true;$('center').style.display='none';radioPlay();renderer.domElement.requestPointerLock();toast('첫 임무 마커를 찾아가세요.')}
+async function start(){if(started)return;started=true;$('center').style.display='none';$('start').disabled=true;try{await radioPlay()}catch(error){$('musicStatus').textContent='음악 재생 실패 · 게임은 계속 진행할 수 있습니다';console.warn('Radio startup failed:',error)}try{const lock=renderer.domElement.requestPointerLock();if(lock&&typeof lock.catch==='function')lock.catch(error=>console.warn('Pointer lock unavailable:',error))}catch(error){console.warn('Pointer lock unavailable:',error)}toast('첫 임무 마커를 찾아가세요.')}
 $('start').addEventListener('click',start);
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 const clock=new THREE.Clock();
